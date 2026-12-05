@@ -1566,7 +1566,10 @@ manage(Window w, XWindowAttributes *wa)
 	c->y = MAX(c->y, c->mon->wy);
 	c->bw = dyn_borderpx;
 
-	wc.border_width = c->bw;
+	/* Borderless from the start: floating windows whose geometry does not change
+	 * are never passed through resizeclient(), which would otherwise leave them
+	 * with the X border set here. */
+	wc.border_width = (noborder(c) && enable_noborder) ? 0 : c->bw;
 	XConfigureWindow(dpy, w, CWBorderWidth, &wc);
 	XSetWindowBorder(dpy, w, scheme[SchemeNorm][ColBorder].pixel);
 	configure(c); /* propagates border_width, if size doesn't change */
@@ -3053,7 +3056,7 @@ load_themes_toml(const char *user_path, const char *default_path)
 				for (m = mons; m; m = m->next)
 					for (c = m->clients; c; c = c->next) {
 						c->bw = dyn_borderpx;
-						XSetWindowBorderWidth(dpy, c->win, c->bw);
+						XSetWindowBorderWidth(dpy, c->win, (noborder(c) && enable_noborder) ? 0 : c->bw);
 					}
 			}
 		}
