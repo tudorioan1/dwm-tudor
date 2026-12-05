@@ -717,47 +717,40 @@ set_sleep_minutes() {
 }
 
 run_sleep_timer() {
-    local items=(
-        "  5 minutes"
-        "  10 minutes"
-        "  15 minutes (default)"
-        "  30 minutes"
-        "  60 minutes"
-        "  Custom..."
-        "  Never"
-    )
+    local presets=(1 5 10 15 30 60 0)   # minutes, 0 = never
 
     while true; do
-        local cur label chosen val
+        local cur label chosen val m text
+        local items=()
         cur="$(get_sleep_minutes)"
         if [ "$cur" -eq 0 ]; then label="never"; else label="$cur min"; fi
 
+        # Build the list, marking the entry that is currently active
+        for m in "${presets[@]}"; do
+            case "$m" in
+                0)  text="Never" ;;
+                1)  text="1 minute" ;;
+                15) text="15 minutes (default)" ;;
+                *)  text="$m minutes" ;;
+            esac
+            if [ "$m" -eq "$cur" ]; then text="$text (selected)"; fi
+            items+=("  $text")
+        done
+
         chosen=$(printf '%s\n' "${items[@]}" | rofi_menu "  Sleep Timer" "Now: $label · Esc / ← to go back") || break
 
-        val=""
         case "$chosen" in
-            *"Custom"*)
-                # -format f returns exactly what was typed (the list is empty, so there is
-                # no entry to select and plain dmenu output would be empty)
-                val=$(printf '' | rofi_menu "  Minutes" "Type the number of minutes and press Enter (0 = never)" -format f) || continue
-                if [ -z "${val//[[:space:]]/}" ]; then continue; fi
+            *"Never"*) val=0 ;;
+            *)
+                # Entries look like "10 minutes" / "1 minute" (optionally followed by a marker)
+                if [[ "$chosen" =~ ^[[:space:]]*([0-9]+)[[:space:]] ]]; then
+                    val=$((10#${BASH_REMATCH[1]}))
+                else
+                    continue
+                fi
                 ;;
-            *"Never"*)  val=0 ;;
-            *)          val="$chosen" ;;
         esac
 
-        # Preset entries ("10 minutes") or a plain number typed by the user
-        if [[ "$val" =~ ^[[:space:]]*([0-9]+)([[:space:]]|$) ]]; then
-            val=$((10#${BASH_REMATCH[1]}))
-        else
-            notify "Enter a whole number of minutes" --urgency=critical
-            continue
-        fi
-
-        if [ "$val" -gt 1440 ]; then
-            notify "Maximum is 1440 minutes (24 hours)" --urgency=critical
-            continue
-        fi
         set_sleep_minutes "$val"
     done
 }
