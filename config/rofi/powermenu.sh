@@ -231,7 +231,7 @@ fi
 if [ -z "${ROFI_RETV+x}" ]; then
     exec rofi -show powermenu -modi "powermenu:$0" \
         -config "$HOME/.config/rofi/config.rasi" \
-        -theme-str 'window { location: center; anchor: center; height: 215px; width: 200px; border: 2px solid; margin: 0; } mainbox { margin: 0; spacing: 0; } listview { margin: 0; spacing: 0; } inputbar { enabled: false; }'
+        -theme-str 'window { location: center; anchor: center; height: 215px; width: 200px; border: 2px solid; border-radius: 14px; margin: 0; } mainbox { margin: 0; spacing: 0; } listview { margin: 0; spacing: 0; } inputbar { enabled: false; }'
 fi
 
 # Don't allow custom entries
