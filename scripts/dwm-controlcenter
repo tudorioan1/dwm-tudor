@@ -363,6 +363,7 @@ run_health_check() {
     _cmd picom
     _cmd dunst
     _cmd feh
+    _cmd xprintidle   # needed by dwm-idle (auto sleep)
     _cmd flameshot
     _cmd_any dex dex dex-autostart   # Fedora's package ships the binary as dex-autostart
     _cmd amixer
@@ -678,6 +679,87 @@ run_appearance() {
 }
 
 # ═════════════════════════════════════════════════════════
+# SLEEP TIMER MODULE
+# ═════════════════════════════════════════════════════════
+
+SLEEP_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/dwm-tudor/sleep-minutes"
+SLEEP_DEFAULT=15
+
+get_sleep_minutes() {
+    local v=""
+    if [ -r "$SLEEP_CONF" ]; then v="$(tr -d '[:space:]' < "$SLEEP_CONF" 2>/dev/null)"; fi
+    case "$v" in
+        ''|*[!0-9]*) v="$SLEEP_DEFAULT" ;;
+    esac
+    echo "$v"
+}
+
+# Saves the timeout and makes sure the dwm-idle daemon is running to apply it.
+set_sleep_minutes() {
+    local m="$1"
+    mkdir -p "$(dirname "$SLEEP_CONF")"
+    printf '%s\n' "$m" > "$SLEEP_CONF"
+    if [ "$m" -eq 0 ]; then
+        notify "Auto sleep disabled"
+    elif [ "$m" -eq 1 ]; then
+        notify "Computer will sleep after 1 minute of inactivity"
+    else
+        notify "Computer will sleep after $m minutes of inactivity"
+    fi
+    if ! pgrep -u "$(id -u)" -x dwm-idle &>/dev/null; then
+        if command -v dwm-idle &>/dev/null; then
+            setsid dwm-idle </dev/null >/dev/null 2>&1 &
+            disown
+        else
+            notify "dwm-idle not found: auto sleep will not run" --urgency=critical
+        fi
+    fi
+}
+
+run_sleep_timer() {
+    local items=(
+        "  5 minutes"
+        "  10 minutes"
+        "  15 minutes (default)"
+        "  30 minutes"
+        "  60 minutes"
+        "  Custom..."
+        "  Never"
+    )
+
+    while true; do
+        local cur label chosen val
+        cur="$(get_sleep_minutes)"
+        if [ "$cur" -eq 0 ]; then label="never"; else label="$cur min"; fi
+
+        chosen=$(printf '%s\n' "${items[@]}" | rofi_menu "  Sleep Timer" "Now: $label · pick one or type minutes and press Enter · Esc / ← to go back") || break
+
+        val=""
+        case "$chosen" in
+            *"Custom"*)
+                val=$(printf '' | rofi_menu "  Minutes" "Type the number of minutes and press Enter (0 = never)") || continue
+                ;;
+            *"Never"*)  val=0 ;;
+            *)          val="$chosen" ;;
+        esac
+
+        # Preset entries ("10 minutes") or a plain number typed by the user
+        if [[ "$val" =~ ^[[:space:]]*([0-9]+)([[:space:]]|$) ]]; then
+            val=$((10#${BASH_REMATCH[1]}))
+        else
+            notify "Enter a whole number of minutes" --urgency=critical
+            continue
+        fi
+
+        if [ "$val" -gt 1440 ]; then
+            notify "Maximum is 1440 minutes (24 hours)" --urgency=critical
+            continue
+        fi
+        set_sleep_minutes "$val"
+    done
+}
+
+# ═════════════════════════════════════════════════════════
 # SYSTEM INFO MODULE
 # ═════════════════════════════════════════════════════════
 
@@ -744,6 +826,7 @@ main_menu() {
         "  Quick Actions"
         "  Keybindings"
         "  Appearance"
+        "  Sleep Timer"
         "  System Info"
     )
 
@@ -769,6 +852,7 @@ main_menu() {
                 fi
                 ;;
             *"Appearance"*)     run_appearance      ;;
+            *"Sleep Timer"*)    run_sleep_timer     ;;
             *"System Info"*)    run_system_info     ;;
             *)                  break               ;;
         esac

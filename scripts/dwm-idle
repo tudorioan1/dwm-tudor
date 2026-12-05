@@ -1,0 +1,81 @@
+#!/bin/bash
+# ─────────────────────────────────────────────────────────
+# dwm-idle — suspends the machine after N minutes without keyboard / mouse input.
+#
+# The timeout is read from ~/.config/dwm-tudor/sleep-minutes (one number, minutes).
+#   missing or invalid file -> 15 minutes (default)
+#   0                       -> never go to sleep
+# It is re-read on every check, so a change made in the Control Center
+# (SUPER+F1 -> Sleep Timer) applies immediately, no restart needed.
+#
+# It does NOT suspend while a window is fullscreen (video, games, VM viewers)
+# or while something holds a blocking systemd sleep inhibitor.
+# Needs: xprintidle. Started from autostart.sh.
+# ─────────────────────────────────────────────────────────
+
+CONF_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/dwm-tudor/sleep-minutes"
+DEFAULT_MINUTES=15
+POLL="${DWM_IDLE_POLL:-15}"      # seconds between checks
+
+# Only one instance per user
+if command -v flock >/dev/null 2>&1; then
+    exec 9>"${XDG_RUNTIME_DIR:-/tmp}/dwm-idle-$(id -u).lock"
+    flock -n 9 || exit 0
+fi
+
+if ! command -v xprintidle >/dev/null 2>&1; then
+    echo "dwm-idle: xprintidle is not installed - auto sleep is disabled" >&2
+    command -v notify-send >/dev/null 2>&1 \
+        && notify-send -a "dwm-idle" -u critical "Auto sleep disabled" "Install the 'xprintidle' package."
+    exit 1
+fi
+
+read_minutes() {
+    local v=""
+    [ -r "$CONF_FILE" ] && v="$(tr -d '[:space:]' < "$CONF_FILE" 2>/dev/null)"
+    case "$v" in
+        ''|*[!0-9]*) v="$DEFAULT_MINUTES" ;;
+    esac
+    echo "$v"
+}
+
+fullscreen_active() {
+    local win
+    win="$(xprop -root _NET_ACTIVE_WINDOW 2>/dev/null | awk '{print $NF}')"
+    case "$win" in 0x*) ;; *) return 1 ;; esac
+    [ "$win" = "0x0" ] && return 1
+    xprop -id "$win" _NET_WM_STATE 2>/dev/null | grep -q '_NET_WM_STATE_FULLSCREEN'
+}
+
+sleep_blocked() {
+    command -v systemd-inhibit >/dev/null 2>&1 || return 1
+    systemd-inhibit --list --no-legend --no-pager 2>/dev/null \
+        | awk '$0 ~ /sleep/ && $NF == "block" { found = 1 } END { exit !found }'
+}
+
+now_ms() { echo $(( $(date +%s) * 1000 )); }
+
+last_resume_ms=0
+
+while true; do
+    minutes="$(read_minutes)"
+
+    if [ "$minutes" -gt 0 ]; then
+        idle_ms="$(xprintidle 2>/dev/null)"
+        case "$idle_ms" in ''|*[!0-9]*) idle_ms=0 ;; esac
+
+        # After a resume the X idle counter can still be huge (woken by lid / power
+        # button, not by input), so never count more idle time than has passed since.
+        if [ "$last_resume_ms" -gt 0 ]; then
+            since=$(( $(now_ms) - last_resume_ms ))
+            [ "$since" -lt "$idle_ms" ] && idle_ms="$since"
+        fi
+
+        if [ "$idle_ms" -ge $(( minutes * 60000 )) ] && ! fullscreen_active && ! sleep_blocked; then
+            systemctl suspend
+            last_resume_ms="$(now_ms)"
+        fi
+    fi
+
+    sleep "$POLL"
+done
