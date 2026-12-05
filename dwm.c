@@ -75,6 +75,8 @@
 #define SINGLE_WINDOW_GAP       4
 #define TILE_SIDE_GAP           4
 #define TILE_COLUMN_GAP         4
+#define TILE_TOP_GAP            SINGLE_WINDOW_GAP  /* gap bara -> prima fereastra si ultima fereastra -> marginea de jos */
+#define TILE_ROW_GAP            SINGLE_WINDOW_GAP  /* gap vertical intre ferestre din aceeasi coloana */
 #define TEXTW(X)                (drw_fontset_getwidth(drw, (X)) + lrpad)
 
 /* enums */
@@ -1820,14 +1822,6 @@ nexttiled(Client *c)
 int
 noborder(Client *c)
 {
-	int monocle_layout = 0;
-
-	if (&monocle == c->mon->lt[c->mon->sellt]->arrange)
-		monocle_layout = 1;
-
-	if (!monocle_layout && (nexttiled(c->mon->clients) != c || nexttiled(c->next)))
-		return 0;
-
 	if (c->isfloating)
 		return 0;
 
@@ -3593,13 +3587,17 @@ tile(Monitor *m)
 		}
 	}
 
-	/* Keep 4px side breathing room on multi-window layouts, and a small
-	 * horizontal gap between the master and stack columns. Vertical spacing
-	 * is intentionally unchanged. */
+	/* Same outer gap on all four sides as the single-window case, so the
+	 * windows look floating regardless of how many are tiled. Columns are
+	 * separated by TILE_COLUMN_GAP, windows inside a column by TILE_ROW_GAP. */
+	int nm = MIN(n, m->nmaster);   /* windows in master column */
+	int ns = n - nm;               /* windows in stack column */
+
 	sx = mx = m->wx + TILE_SIDE_GAP;
-	sy = my = m->wy;
-	sh = mh = m->wh;
+	sy = my = m->wy + TILE_TOP_GAP;
 	sw = mw = MAX(1, m->ww - (2 * TILE_SIDE_GAP));
+	mh = MAX(1, m->wh - (2 * TILE_TOP_GAP) - (nm > 1 ? (nm - 1) * TILE_ROW_GAP : 0));
+	sh = MAX(1, m->wh - (2 * TILE_TOP_GAP) - (ns > 1 ? (ns - 1) * TILE_ROW_GAP : 0));
 
 	if (m->nmaster && n > m->nmaster) {
 		int usablew = MAX(1, mw - TILE_COLUMN_GAP);
@@ -3613,10 +3611,10 @@ tile(Monitor *m)
 	for (i = 0, c = nexttiled(m->clients); c; c = nexttiled(c->next), i++)
 		if (i < m->nmaster) {
 			resize(c, mx, my, mw - (2*c->bw), (mh / mfacts) * c->cfact + (i < mrest ? 1 : 0) - (2*c->bw), 0);
-			my += HEIGHT(c);
+			my += HEIGHT(c) + TILE_ROW_GAP;
 		} else {
 			resize(c, sx, sy, sw - (2*c->bw), (sh / sfacts) * c->cfact + ((i - m->nmaster) < srest ? 1 : 0) - (2*c->bw), 0);
-			sy += HEIGHT(c);
+			sy += HEIGHT(c) + TILE_ROW_GAP;
 		}
 }
 
