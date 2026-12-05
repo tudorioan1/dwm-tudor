@@ -598,9 +598,35 @@ run_theme_select() {
 # APPEARANCE MODULE
 # ═════════════════════════════════════════════════════════
 
+# Opens the Quickshell wallpaper picker (same toggle script as the Polybar button).
+# Running it again while the picker is open closes it, exactly like the bar button.
+open_wallpaper_picker() {
+    local toggle="" cand
+    for cand in \
+        "$HOME/.config/quickshell/wallpaper-picker/toggle.sh" \
+        "$DWM_TITUS_DIR/config/quickshell/wallpaper-picker/toggle.sh" \
+        "$(dirname "$0")/../config/quickshell/wallpaper-picker/toggle.sh"; do
+        if [ -f "$cand" ]; then toggle="$cand"; break; fi
+    done
+
+    if ! command -v quickshell &>/dev/null; then
+        notify "quickshell is not installed" --urgency=critical
+        return 1
+    fi
+    if [ -z "$toggle" ]; then
+        notify "Wallpaper picker not found" --urgency=critical
+        return 1
+    fi
+
+    setsid sh "$toggle" </dev/null >/dev/null 2>&1 &
+    disown
+    return 0
+}
+
 run_appearance() {
     local items=(
         "  Select Theme"
+        "  Wallpaper Picker"
         "  Randomize Wallpaper"
         "  Open Wallpaper Folder"
         "  Edit Polybar Config"
@@ -614,6 +640,10 @@ run_appearance() {
     case "$chosen" in
         *"Select Theme"*)
             run_theme_select
+            ;;
+        *"Wallpaper Picker"*)
+            # Hand over to the picker window and leave the Control Center
+            if open_wallpaper_picker; then exit 0; fi
             ;;
         *"Randomize Wallpaper"*)
             if [ -d "$BG_DIR" ]; then
