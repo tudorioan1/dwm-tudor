@@ -1822,12 +1822,9 @@ nexttiled(Client *c)
 int
 noborder(Client *c)
 {
-	if (c->isfloating)
-		return 0;
-
-	if (!c->mon->lt[c->mon->sellt]->arrange)
-		return 0;
-
+	/* Real fullscreen already has bw = 0 (see setfullscreen), keep it that way.
+	 * Everything else (tiled AND floating) is borderless so picom's rounded
+	 * corners clip the window content itself, not just an outline. */
 	if (c->fakefullscreen != 1 && c->isfullscreen)
 		return 0;
 
