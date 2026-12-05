@@ -161,7 +161,7 @@ info "Installing runtime dependencies..."
 if install_packages rofi picom dunst feh flameshot papirus-icon-theme dex mate-polkit alsa-utils git curl unzip xz xclip \
     xprop gvfs tumbler thunar-plugin-archive xdg-user-dirs \
     xdg-desktop-portal-gtk pipewire pavucontrol gnome-keyring NetworkManager NetworkManager-applet \
-    libnotify-tools rsync xdotool setxkbmap
+    libnotify-tools rsync xdotool setxkbmap xprintidle
 then
     ok "Runtime dependencies installed."
 else
