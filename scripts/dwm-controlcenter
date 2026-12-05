@@ -732,12 +732,15 @@ run_sleep_timer() {
         cur="$(get_sleep_minutes)"
         if [ "$cur" -eq 0 ]; then label="never"; else label="$cur min"; fi
 
-        chosen=$(printf '%s\n' "${items[@]}" | rofi_menu "  Sleep Timer" "Now: $label · pick one or type minutes and press Enter · Esc / ← to go back") || break
+        chosen=$(printf '%s\n' "${items[@]}" | rofi_menu "  Sleep Timer" "Now: $label · Esc / ← to go back") || break
 
         val=""
         case "$chosen" in
             *"Custom"*)
-                val=$(printf '' | rofi_menu "  Minutes" "Type the number of minutes and press Enter (0 = never)") || continue
+                # -format f returns exactly what was typed (the list is empty, so there is
+                # no entry to select and plain dmenu output would be empty)
+                val=$(printf '' | rofi_menu "  Minutes" "Type the number of minutes and press Enter (0 = never)" -format f) || continue
+                if [ -z "${val//[[:space:]]/}" ]; then continue; fi
                 ;;
             *"Never"*)  val=0 ;;
             *)          val="$chosen" ;;
