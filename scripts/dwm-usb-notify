@@ -1,0 +1,87 @@
+#!/bin/bash
+# ─────────────────────────────────────────────────────────
+# dwm-usb-notify — shows a desktop notification when a USB drive is plugged in or removed.
+#
+# It listens to udev events (no root needed) and sends ONE notification per drive: the model,
+# the size and the names of its volumes. Card readers with no card inserted (size 0) are ignored.
+# Needs: udevadm (systemd/udev), notify-send (libnotify) with a running notification daemon
+# (dunst), lsblk (util-linux). Started from autostart.sh.
+# ─────────────────────────────────────────────────────────
+
+DELAY="${DWM_USB_DELAY:-1.5}"     # seconds to wait so the partitions have appeared
+declare -A P                      # properties of the udev event being read
+
+notify() {
+    notify-send -a "USB" -i drive-removable-media-usb -t 7000 \
+        -h string:x-dunst-stack-tag:dwm-usb "$1" "$2"
+}
+
+# "SanDisk Ultra" from ID_VENDOR / ID_MODEL (udev uses underscores for spaces)
+drive_name() {
+    local n
+    n="$(printf '%s %s' "${P[ID_VENDOR]:-}" "${P[ID_MODEL]:-}" | tr '_' ' ' | xargs)"
+    printf '%s' "${n:-USB drive}"
+}
+
+drive_added() {
+    local dev="$1" name="$2" size labels
+    sleep "$DELAY"                                   # let the partitions show up
+    size="$(lsblk -dno SIZE "$dev" 2>/dev/null | xargs)"
+    case "$size" in ''|0B) return ;; esac            # empty card reader
+    # volume labels (lsblk -r escapes spaces as \x20)
+    labels="$(lsblk -nro LABEL "$dev" 2>/dev/null | sed '/^$/d' | while IFS= read -r l; do printf '%b\n' "$l"; done | paste -sd, - | sed 's/,/, /g')"
+    if [ -n "$labels" ]; then
+        notify "USB drive connected" "$name  ($size)"$'\n'"$dev  -  $labels"
+    else
+        notify "USB drive connected" "$name  ($size)"$'\n'"$dev"
+    fi
+}
+
+handle_event() {
+    [ "${P[SUBSYSTEM]:-}" = block ] || return
+    [ "${P[DEVTYPE]:-}" = disk ]    || return
+    [ "${P[ID_BUS]:-}" = usb ]      || return
+    case "${P[ACTION]:-}" in
+        add)    drive_added "${P[DEVNAME]:-}" "$(drive_name)" & ;;
+        remove) notify "USB drive removed" "$(drive_name)  (${P[DEVNAME]:-})" ;;
+    esac
+}
+
+# Reads `udevadm monitor --property` output on stdin: blocks of KEY=VALUE lines separated by
+# a blank line
+read_events() {
+    local line
+    while IFS= read -r line; do
+        if [ -z "$line" ]; then
+            handle_event
+            P=()
+        elif [[ "$line" =~ ^([A-Za-z0-9_]+)=(.*)$ ]]; then
+            P["${BASH_REMATCH[1]}"]="${BASH_REMATCH[2]}"
+        fi
+    done
+}
+
+main() {
+    local missing=""
+    for c in udevadm notify-send lsblk; do
+        command -v "$c" >/dev/null 2>&1 || missing="$missing $c"
+    done
+    if [ -n "$missing" ]; then
+        echo "dwm-usb-notify: missing:$missing" >&2
+        exit 1
+    fi
+    if command -v flock >/dev/null 2>&1; then          # one instance per user
+        exec 9>"${XDG_RUNTIME_DIR:-/tmp}/dwm-usb-notify-$(id -u).lock"
+        flock -n 9 || exit 0
+    fi
+    while true; do
+        if command -v stdbuf >/dev/null 2>&1; then
+            stdbuf -oL udevadm monitor --udev --property --subsystem-match=block 2>/dev/null | read_events
+        else
+            udevadm monitor --udev --property --subsystem-match=block 2>/dev/null | read_events
+        fi
+        sleep 5          # the monitor ended: start it again
+    done
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then main; fi
