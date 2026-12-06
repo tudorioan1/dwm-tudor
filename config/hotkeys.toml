@@ -1,5 +1,5 @@
 # ╔══════════════════════════════════════════════════════════════════════╗
-# ║              DWM Hotkeys Configuration  ·  hotkeys.toml             ║
+# ║              DWM Hotkeys Configuration  ·  hotkeys.toml              ║
 # ╠══════════════════════════════════════════════════════════════════════╣
 # ║  LIVE RELOAD — save this file and changes apply instantly!           ║
 # ║  Manual reload:  kill -USR1 $(pidof dwm)                             ║
@@ -52,7 +52,7 @@
 [vars]
 terminal = "alacritty"
 webapp   = "webapp-launch"
-browser = "/usr/lib/firefox-esr/firefox-esr"
+browser = "/usr/lib/firefox/firefox"
 filebrowser = "thunar"
 
 # ── KEYBINDINGS ───────────────────────────────────────────────────────────────
@@ -80,13 +80,11 @@ keys = [
   { mod="SUPER",            key="e",       desc="File manager",            func="spawn",       exec=["$filebrowser"] },
   { mod="SUPER",            key="slash",   desc="Keybinds cheatsheet",     func="spawn",       cmd="dwm-keybinds" },
   { mod="SUPER",            key="F1",      desc="dwm Control center",      func="spawn",       cmd="dwm-controlcenter" },
-  { mod="SUPER",            key="F2",      desc="dwm Wallpaper Picker",    func="spawn",       cmd="~/.config/quickshell/wallpaper-picker/toggle.sh" },
-  { mod="SUPER CTRL",       key="r",       desc="Restart Proton/Steam",    func="spawn",       cmd="protonrestart" },
 
   # ── Volume  (no modifier — press the media key directly) ─────────────────────
-  { mod="",                 key="XF86AudioRaiseVolume",   desc="Volume up",     func="spawn",  cmd="amixer sset Master 5%+ unmute" },
-  { mod="",                 key="XF86AudioLowerVolume",   desc="Volume down",   func="spawn",  cmd="amixer sset Master 5%- unmute" },
-  { mod="",                 key="XF86AudioMute",          desc="Mute toggle",   func="spawn",  cmd="amixer sset Master toggle" },
+  { mod="SUPER",                 key="l",   desc="Volume up",     func="spawn",  cmd="~/.local/share/dwm-tudor/scripts/changevolume up" },
+  { mod="",                 key="XF86AudioLowerVolume",   desc="Volume down",   func="spawn",  cmd="~/.local/share/dwm-tudor/scripts/changevolume down" },
+  { mod="",                 key="XF86AudioMute",          desc="Mute toggle",   func="spawn",  cmd="~/.local/share/dwm-tudor/scripts/changevolume mute" },
 
   # ── Brightness ────────────────────────────────────────────────────────────────
   { mod="",                 key="XF86MonBrightnessUp",    desc="Brightness +",  func="spawn",  cmd="xbacklight -inc 10" },
@@ -131,7 +129,7 @@ keys = [
   { mod="SUPER CTRL",       key="q",       desc="Power menu",              func="spawn",       cmd="$HOME/.config/rofi/powermenu.sh" },
   { mod="SUPER CTRL SHIFT", key="r",       desc="Reboot",                  func="spawn",       cmd="systemctl reboot" },
   { mod="SUPER CTRL SHIFT", key="s",       desc="Suspend",                 func="spawn",       cmd="systemctl suspend" },
-  { mod="SUPER SHIFT", key="l",            desc="Lock",                 func="spawn",       cmd="dwm-lock --detach" },
+
 ]
 
 # ── TAG BINDINGS ──────────────────────────────────────────────────────────────
@@ -149,10 +147,6 @@ tag_keys = [
   { key="3", tag=2 },
   { key="4", tag=3 },
   { key="5", tag=4 },
-  { key="6", tag=5 },
-  { key="7", tag=6 },
-  { key="8", tag=7 },
-  { key="9", tag=8 },
 ]
 
 # ── CUSTOM SHORTCUTS ──────────────────────────────────────────────────────────
