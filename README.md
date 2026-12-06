@@ -18,7 +18,7 @@
 
 
 A functional, minimalist and super fast desktop experience built on the original Suckless DWM, that was heavily modified for my needs. It includes numerous patches and customizations for a productive workflow on **Arch Linux, Fedora and Debian/Ubuntu** with X11 (Wayland is not supported).
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/ea7343bd-6dc7-4146-ac65-00258208716c" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/3a160f7c-8db0-4bb4-9720-50704e98e042" />
 
 
 
@@ -39,7 +39,7 @@ A functional, minimalist and super fast desktop experience built on the original
 - **Multi-monitor** — Xinerama support with per-monitor Polybar bars
 - **Live theming** — 15 themes that restyle dwm, Polybar, rofi and the terminal at once
 - **Control Center** — rofi-based menu (<kbd>SUPER</kbd> + <kbd>F1</kbd>) for themes, system health and quick actions
-- **Lock screen** — `dwm-lock` shows a random blurred wallpaper from `~/Pictures/backgrounds` with a clock and a password box (your normal login password). It starts from the power menu (*lock screen*) and automatically right before the computer sleeps, so it is already locked when it wakes up
+- **Lock screen** — `dwm-lock` shows a random wallpaper from `~/Pictures/backgrounds` (scaled to the monitor's resolution, not blurred) with a clock and a password box (your normal login password). The background is 45% opaque so your windows show through when picom is running; change it in `~/.config/dwm-tudor/lock-opacity` (0-100, `100` = fully opaque). It starts from the power menu (*lock screen*) and automatically right before the computer sleeps, so it is already locked when it wakes up
 - **Auto sleep** — the computer suspends after 15 minutes without input by default; change it (or turn it off) in the Control Center → *Sleep Timer*. Fullscreen windows never trigger it
 - **Wallpaper picker** — Quickshell grid opened from Polybar; it follows the colors of the active theme (black if none is found)
 - **Window animations** — using picom, less than 120 MB of RAM used in the background
@@ -139,8 +139,6 @@ To modify the keybinds, edit `~/.config/dwm-tudor/hotkeys.toml` (hot-reloading, 
 | <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> | Screenshot (Flameshot) |
 | <kbd>SUPER</kbd> + <kbd>Ctrl</kbd> + <kbd>Q</kbd> | Power menu |
 | <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>Q</kbd> | Quit dwm |
-| <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Lock screen |
-| <kbd>SUPER</kbd> + <kbd>F2</kbd> | Launch dwm Wallpaper Picker |
 
 <kbd>SUPER</kbd> + <kbd>B</kbd> opens your web browser: the one you picked during the install, or `brave-origin` by default. To change it, edit the `browser` variable in the `[vars]` section of `hotkeys.toml` (a command with arguments, such as `flatpak run org.mozilla.firefox`, works too).
 
