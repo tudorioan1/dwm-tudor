@@ -62,6 +62,9 @@ command -v dwm-idle >/dev/null 2>&1 && dwm-idle &
 # Lock the screen right before the computer goes to sleep (suspend, lid, Sleep Timer)
 command -v dwm-lock-watch >/dev/null 2>&1 && dwm-lock-watch &
 
+# Notification when a USB drive is plugged in or removed
+command -v dwm-usb-notify >/dev/null 2>&1 && dwm-usb-notify &
+
 # Polkit authentication agent (try common agents)
 for agent in \
     /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 \
