@@ -52,7 +52,7 @@
 [vars]
 terminal = "alacritty"
 webapp   = "webapp-launch"
-browser = "/usr/lib/firefox/firefox"
+browser = "brave-origin"
 filebrowser = "thunar"
 
 # ── KEYBINDINGS ───────────────────────────────────────────────────────────────
@@ -80,9 +80,9 @@ keys = [
   { mod="SUPER",            key="e",       desc="File manager",            func="spawn",       exec=["$filebrowser"] },
   { mod="SUPER",            key="slash",   desc="Keybinds cheatsheet",     func="spawn",       cmd="dwm-keybinds" },
   { mod="SUPER",            key="F1",      desc="dwm Control center",      func="spawn",       cmd="dwm-controlcenter" },
-
+  { mod="SUPER",            key="F2",      desc="dwm Wallpaper Picker",    func="spawn",       cmd="~/.config/quickshell/wallpaper-picker/toggle.sh" },
   # ── Volume  (no modifier — press the media key directly) ─────────────────────
-  { mod="SUPER",                 key="l",   desc="Volume up",     func="spawn",  cmd="~/.local/share/dwm-tudor/scripts/changevolume up" },
+  { mod="",                 key="XF86AudioRaiseVolume",   desc="Volume up",     func="spawn",  cmd="~/.local/share/dwm-tudor/scripts/changevolume up" },
   { mod="",                 key="XF86AudioLowerVolume",   desc="Volume down",   func="spawn",  cmd="~/.local/share/dwm-tudor/scripts/changevolume down" },
   { mod="",                 key="XF86AudioMute",          desc="Mute toggle",   func="spawn",  cmd="~/.local/share/dwm-tudor/scripts/changevolume mute" },
 
@@ -129,7 +129,7 @@ keys = [
   { mod="SUPER CTRL",       key="q",       desc="Power menu",              func="spawn",       cmd="$HOME/.config/rofi/powermenu.sh" },
   { mod="SUPER CTRL SHIFT", key="r",       desc="Reboot",                  func="spawn",       cmd="systemctl reboot" },
   { mod="SUPER CTRL SHIFT", key="s",       desc="Suspend",                 func="spawn",       cmd="systemctl suspend" },
-
+  { mod="SUPER SHIFT", key="l",            desc="Lock",                    func="spawn",       cmd="dwm-lock --detach" },
 ]
 
 # ── TAG BINDINGS ──────────────────────────────────────────────────────────────
