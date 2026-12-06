@@ -139,6 +139,8 @@ To modify the keybinds, edit `~/.config/dwm-tudor/hotkeys.toml` (hot-reloading, 
 | <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> | Screenshot (Flameshot) |
 | <kbd>SUPER</kbd> + <kbd>Ctrl</kbd> + <kbd>Q</kbd> | Power menu |
 | <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>Q</kbd> | Quit dwm |
+| <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Lock screen |
+| <kbd>SUPER</kbd> + <kbd>F2</kbd> | Launch dwm Wallpaper Picker |
 
 <kbd>SUPER</kbd> + <kbd>B</kbd> opens your web browser: the one you picked during the install, or `brave-origin` by default. To change it, edit the `browser` variable in the `[vars]` section of `hotkeys.toml` (a command with arguments, such as `flatpak run org.mozilla.firefox`, works too).
 
