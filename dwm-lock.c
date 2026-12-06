@@ -1,7 +1,7 @@
 /*
  * dwm-lock - small X11 screen locker for dwm-tudor
  *
- * - picks a random wallpaper from ~/Pictures/backgrounds (blurred + darkened)
+ * - picks a random wallpaper from ~/Pictures/backgrounds (full quality, slightly darkened)
  * - big clock + date, rounded password box with dots
  * - unlocks through PAM (your normal login password)
  *
@@ -10,6 +10,10 @@
  *   --detach  fork immediately and lock from the background (used by the power menu,
  *             so rofi can close and release its keyboard grab first)
  *   -d DIR    use wallpapers from DIR instead of ~/Pictures/backgrounds
+ *   -o PCT    opacity of the background, 0-100 (default 45): with a compositor (picom) the
+ *             windows underneath stay visible through the rest. 100 = fully opaque.
+ *             Also read from ~/.config/dwm-tudor/lock-opacity when -o is not given.
+ *             Without a compositor the background is always opaque.
  *
  * By default dwm-lock forks into the background as soon as the screen is locked and
  * drawn, like i3lock, so "dwm-lock && systemctl suspend" style callers can wait for it.
@@ -56,7 +60,12 @@ static Window root, win;
 static int W, H;                       /* whole X screen */
 static Rect screens[MAX_SCREENS];
 static int nscreens;
-static cairo_surface_t *bg;            /* cached wallpaper, W x H */
+static cairo_surface_t *bg;            /* cached background, W x H */
+static Visual *vis;
+static int depth;
+static Colormap cmap;
+static int use_argb;                   /* translucent background (needs a compositor) */
+static double bg_opacity = 0.45;
 static cairo_surface_t *buf;           /* frame buffer, W x H */
 static cairo_surface_t *wsurf;         /* the lock window */
 static char passwd[PASS_MAX];
@@ -178,21 +187,6 @@ load_cover(const char *path, int w, int h)
 	return pb;
 }
 
-/* Cheap blur: shrink a lot, then scale back up with bilinear filtering */
-static GdkPixbuf *
-blur(GdkPixbuf *src)
-{
-	int w = gdk_pixbuf_get_width(src), h = gdk_pixbuf_get_height(src);
-	int sw = w / 18 > 1 ? w / 18 : 1, sh = h / 18 > 1 ? h / 18 : 1;
-	GdkPixbuf *small = gdk_pixbuf_scale_simple(src, sw, sh, GDK_INTERP_BILINEAR), *big;
-
-	if (!small)
-		return NULL;
-	big = gdk_pixbuf_scale_simple(small, w, h, GDK_INTERP_BILINEAR);
-	g_object_unref(small);
-	return big;
-}
-
 static cairo_surface_t *
 surface_from_pixbuf(const GdkPixbuf *pb)
 {
@@ -229,42 +223,51 @@ static void
 build_bg(const char *path)
 {
 	cairo_t *cr;
+	cairo_surface_t *tmp = cairo_image_surface_create(CAIRO_FORMAT_RGB24, W, H);
 	int i;
 
-	bg = cairo_image_surface_create(CAIRO_FORMAT_RGB24, W, H);
-	cr = cairo_create(bg);
+	cr = cairo_create(tmp);
 	cairo_set_source_rgb(cr, 0.05, 0.05, 0.07);
 	cairo_paint(cr);
 
 	for (i = 0; path && i < nscreens; i++) {
 		Rect s = screens[i];
-		GdkPixbuf *pb = load_cover(path, s.w, s.h), *bl;
+		/* the wallpaper is scaled once to cover exactly this monitor's resolution and is
+		 * drawn 1:1 at whole-pixel offsets, so nothing is resampled (= no softness) */
+		GdkPixbuf *pb = load_cover(path, s.w, s.h);
 		cairo_surface_t *img;
 		int iw, ih;
 
 		if (!pb)
 			continue;
-		bl = blur(pb);
+		iw = gdk_pixbuf_get_width(pb);
+		ih = gdk_pixbuf_get_height(pb);
+		img = surface_from_pixbuf(pb);
 		g_object_unref(pb);
-		if (!bl)
-			continue;
-		iw = gdk_pixbuf_get_width(bl);
-		ih = gdk_pixbuf_get_height(bl);
-		img = surface_from_pixbuf(bl);
-		g_object_unref(bl);
 		if (!img)
 			continue;
 		cairo_save(cr);
 		cairo_rectangle(cr, s.x, s.y, s.w, s.h);
 		cairo_clip(cr);
-		cairo_set_source_surface(cr, img, s.x + (s.w - iw) / 2.0, s.y + (s.h - ih) / 2.0);
+		cairo_set_source_surface(cr, img, s.x + (s.w - iw) / 2, s.y + (s.h - ih) / 2);
 		cairo_paint(cr);
 		cairo_restore(cr);
 		cairo_surface_destroy(img);
 	}
-	cairo_set_source_rgba(cr, 0, 0, 0, 0.38);   /* darken so the text stays readable */
+	cairo_set_source_rgba(cr, 0, 0, 0, 0.30);   /* slight darkening so the text stays readable */
 	cairo_paint(cr);
 	cairo_destroy(cr);
+
+	if (use_argb) {                           /* let the desktop show through the rest */
+		bg = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, W, H);
+		cr = cairo_create(bg);
+		cairo_set_source_surface(cr, tmp, 0, 0);
+		cairo_paint_with_alpha(cr, bg_opacity);
+		cairo_destroy(cr);
+		cairo_surface_destroy(tmp);
+	} else {
+		bg = tmp;
+	}
 }
 
 /* ── drawing ───────────────────────────────────────────── */
@@ -292,7 +295,7 @@ text_c(cairo_t *cr, const char *s, double cx, double y, double size, int bold,
 	cairo_set_font_size(cr, size);
 	cairo_text_extents(cr, s, &e);
 	x = cx - e.width / 2 - e.x_bearing;
-	cairo_set_source_rgba(cr, 0, 0, 0, 0.35 * a);            /* soft shadow */
+	cairo_set_source_rgba(cr, 0, 0, 0, 0.55 * a);            /* soft shadow */
 	cairo_move_to(cr, x + size * 0.03, y + size * 0.03);
 	cairo_show_text(cr, s);
 	cairo_set_source_rgba(cr, r, g, b, a);
@@ -327,7 +330,9 @@ draw_ui(cairo_t *cr, Rect r)
 
 	/* the box */
 	rrect(cr, bx, by, bw, bh, 16 * sc);
-	cairo_set_source_rgba(cr, 1, 1, 1, state == CHECKING ? 0.20 : 0.13);
+	cairo_set_source_rgba(cr, 0, 0, 0, 0.30);
+	cairo_fill_preserve(cr);
+	cairo_set_source_rgba(cr, 1, 1, 1, state == CHECKING ? 0.20 : 0.12);
 	cairo_fill_preserve(cr);
 	cairo_set_line_width(cr, 2 * sc);
 	if (state == FAILED)
@@ -362,13 +367,16 @@ draw(void)
 	cairo_t *cr = cairo_create(buf);
 	int i;
 
+	cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
 	cairo_set_source_surface(cr, bg, 0, 0);
 	cairo_paint(cr);
+	cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
 	for (i = 0; i < nscreens; i++)
 		draw_ui(cr, screens[i]);
 	cairo_destroy(cr);
 
 	cr = cairo_create(wsurf);
+	cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
 	cairo_set_source_surface(cr, buf, 0, 0);
 	cairo_paint(cr);
 	cairo_destroy(cr);
@@ -494,10 +502,42 @@ handle_key(XKeyEvent *ev, XIC xic)
 
 /* ── main ──────────────────────────────────────────────── */
 
+static int
+compositor_running(void)
+{
+	char name[32];
+
+	snprintf(name, sizeof name, "_NET_WM_CM_S%d", scr);
+	return XGetSelectionOwner(dpy, XInternAtom(dpy, name, False)) != None;
+}
+
+/* ~/.config/dwm-tudor/lock-opacity holds one number, 0-100 */
+static int
+opacity_from_file(void)
+{
+	const char *xdg = getenv("XDG_CONFIG_HOME"), *home = getenv("HOME");
+	char path[512];
+	FILE *f;
+	int v = -1;
+
+	if (xdg && *xdg)
+		snprintf(path, sizeof path, "%s/dwm-tudor/lock-opacity", xdg);
+	else if (home && *home)
+		snprintf(path, sizeof path, "%s/.config/dwm-tudor/lock-opacity", home);
+	else
+		return -1;
+	if ((f = fopen(path, "r"))) {
+		if (fscanf(f, "%d", &v) != 1)
+			v = -1;
+		fclose(f);
+	}
+	return v;
+}
+
 static void
 usage(void)
 {
-	fprintf(stderr, "usage: dwm-lock [-n] [--detach] [-d wallpaper-dir]\n");
+	fprintf(stderr, "usage: dwm-lock [-n] [--detach] [-d wallpaper-dir] [-o opacity-percent]\n");
 	exit(1);
 }
 
@@ -505,6 +545,7 @@ int
 main(int argc, char **argv)
 {
 	const char *dir = NULL;
+	int opct = -1;
 	char defdir[1024], lockpath[512], *wall;
 	int nofork = 0, detach = 0, lfd, i, nxi = 0, xfd;
 	struct passwd *pw;
@@ -526,6 +567,8 @@ main(int argc, char **argv)
 			detach = 1;
 		else if (!strcmp(argv[i], "-d") && i + 1 < argc)
 			dir = argv[++i];
+		else if (!strcmp(argv[i], "-o") && i + 1 < argc)
+			opct = atoi(argv[++i]);
 		else
 			usage();
 	}
@@ -596,12 +639,38 @@ main(int argc, char **argv)
 	if (xi)
 		XFree(xi);
 
-	/* cover the whole screen first, then grab, then take our time drawing */
+	/* translucent background only when a compositor can blend it, otherwise opaque */
+	if (opct < 0)
+		opct = opacity_from_file();
+	if (opct < 0)
+		opct = 45;
+	if (opct > 100)
+		opct = 100;
+	bg_opacity = opct / 100.0;
+	vis = DefaultVisual(dpy, scr);
+	depth = DefaultDepth(dpy, scr);
+	cmap = DefaultColormap(dpy, scr);
+	if (opct < 100 && compositor_running()) {
+		XVisualInfo vi;
+		if (XMatchVisualInfo(dpy, scr, 32, TrueColor, &vi)) {
+			vis = vi.visual;
+			depth = 32;
+			cmap = XCreateColormap(dpy, root, vis, AllocNone);
+			use_argb = 1;
+		}
+	}
+
 	wa.override_redirect = True;
-	wa.background_pixel = BlackPixel(dpy, scr);
+	wa.background_pixel = use_argb ? 0 : BlackPixel(dpy, scr);
+	wa.border_pixel = 0;
+	wa.colormap = cmap;
 	wa.event_mask = ExposureMask | KeyPressMask | VisibilityChangeMask;
-	win = XCreateWindow(dpy, root, 0, 0, W, H, 0, DefaultDepth(dpy, scr), CopyFromParent,
-	                    DefaultVisual(dpy, scr), CWOverrideRedirect | CWBackPixel | CWEventMask, &wa);
+	win = XCreateWindow(dpy, root, 0, 0, W, H, 0, depth, InputOutput, vis,
+	                    CWOverrideRedirect | CWBackPixel | CWBorderPixel | CWColormap | CWEventMask, &wa);
+	{   /* lets the compositor config (picom) recognise this window */
+		XClassHint ch = { "dwm-lock", "dwm-lock" };
+		XSetClassHint(dpy, win, &ch);
+	}
 
 	memset(&black, 0, sizeof black);
 	pm = XCreateBitmapFromData(dpy, root, nodata, 1, 1);
@@ -636,8 +705,8 @@ main(int argc, char **argv)
 	/* we own the grab now, so moving it to our window (to receive the key events) cannot fail */
 	XGrabKeyboard(dpy, win, False, GrabModeAsync, GrabModeAsync, CurrentTime);
 
-	buf = cairo_image_surface_create(CAIRO_FORMAT_RGB24, W, H);
-	wsurf = cairo_xlib_surface_create(dpy, win, DefaultVisual(dpy, scr), W, H);
+	buf = cairo_image_surface_create(use_argb ? CAIRO_FORMAT_ARGB32 : CAIRO_FORMAT_RGB24, W, H);
+	wsurf = cairo_xlib_surface_create(dpy, win, vis, W, H);
 	wall = random_wallpaper(dir);
 	build_bg(wall);
 	free(wall);
