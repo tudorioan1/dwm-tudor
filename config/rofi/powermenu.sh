@@ -13,13 +13,13 @@ set -e
 set -u
 
 # All supported choices
-all=(lockscreen shutdown reboot suspend logout)
+all=(shutdown reboot lockscreen suspend logout)
 
 # By default, show all (i.e., just copy the array)
 show=("${all[@]}")
 
 declare -A texts
-texts[lockscreen]="lock screen"
+texts[lockscreen]="lock"
 texts[switchuser]="switch user"
 texts[logout]="log out"
 texts[suspend]="suspend"
