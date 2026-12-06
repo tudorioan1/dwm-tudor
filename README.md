@@ -39,8 +39,9 @@ A functional, minimalist and super fast desktop experience built on the original
 - **Multi-monitor** — Xinerama support with per-monitor Polybar bars
 - **Live theming** — 15 themes that restyle dwm, Polybar, rofi and the terminal at once
 - **Control Center** — rofi-based menu (<kbd>SUPER</kbd> + <kbd>F1</kbd>) for themes, system health and quick actions
+- **Lock screen** — `dwm-lock` shows a random blurred wallpaper from `~/Pictures/backgrounds` with a clock and a password box (your normal login password). It starts from the power menu (*lock screen*) and automatically right before the computer sleeps, so it is already locked when it wakes up
 - **Auto sleep** — the computer suspends after 15 minutes without input by default; change it (or turn it off) in the Control Center → *Sleep Timer*. Fullscreen windows never trigger it
-- **Wallpaper picker** — Quickshell grid opened from the control center; it follows the colors of the active theme (black if none is found)
+- **Wallpaper picker** — Quickshell grid opened from Polybar; it follows the colors of the active theme (black if none is found)
 - **Window animations** — using picom, less than 120 MB of RAM used in the background
 
 ## Installation

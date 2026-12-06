@@ -91,7 +91,8 @@ ok "Package lists updated."
 info "Installing build dependencies..."
 install_packages build-essential pkg-config \
     libx11-dev libxft-dev libxinerama-dev libimlib2-dev \
-    libxcb1-dev libxcb-util-dev fontconfig
+    libxcb1-dev libxcb-util-dev fontconfig \
+    libpam0g-dev libcairo2-dev libgdk-pixbuf-2.0-dev
 # dwm.c includes <X11/Xlib-xcb.h> and <xcb/res.h> directly and
 # config.mk links -lX11-xcb -lxcb-res. On Arch these ship inside the
 # libx11/libxcb packages already pulled in above, so install-arch.sh

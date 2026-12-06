@@ -31,7 +31,7 @@ info "Package manager: $PKG_CMD"
 
 # ── Build dependencies ───────────────────────────────────
 info "Installing build dependencies..."
-install_packages base-devel libx11 libxft libxinerama imlib2 libxcb xcb-util freetype2 fontconfig
+install_packages base-devel libx11 libxft libxinerama imlib2 libxcb xcb-util freetype2 fontconfig pam cairo gdk-pixbuf2
 
 if pacman -Qq 2>/dev/null | grep -q '^xlibre'; then
     info "Xlibre detected — skipping xorg-server."

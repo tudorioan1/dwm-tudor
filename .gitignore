@@ -1,5 +1,6 @@
 # build output
 /dwm
+/dwm-lock
 *.o
 /config.h
 *.orig

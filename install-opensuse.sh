@@ -140,7 +140,8 @@ info "Installing build dependencies..."
 install_packages gcc make pkg-config \
     'pkgconfig(x11)' 'pkgconfig(xft)' 'pkgconfig(xinerama)' 'pkgconfig(imlib2)' \
     'pkgconfig(xcb)' 'pkgconfig(xcb-util)' 'pkgconfig(xcb-res)' 'pkgconfig(x11-xcb)' \
-    'pkgconfig(freetype2)' 'pkgconfig(fontconfig)'
+    'pkgconfig(freetype2)' 'pkgconfig(fontconfig)' \
+    pam-devel 'pkgconfig(cairo)' 'pkgconfig(gdk-pixbuf-2.0)'
 
 # The X stack is left alone when it is already there: an X server that works must not be touched.
 if rpm -qa 2>/dev/null | grep -qi '^xlibre'; then

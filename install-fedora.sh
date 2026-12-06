@@ -101,7 +101,8 @@ info "Package manager: $PKG_CMD"
 info "Installing build dependencies..."
 install_packages gcc make pkgconf-pkg-config \
     libX11-devel libXft-devel libXinerama-devel imlib2-devel \
-    libxcb-devel xcb-util-devel freetype-devel fontconfig-devel
+    libxcb-devel xcb-util-devel freetype-devel fontconfig-devel \
+    pam-devel cairo-devel gdk-pixbuf2-devel
 
 if rpm -qa 2>/dev/null | grep -qi '^xlibre'; then
     info "Xlibre detected — skipping xorg-x11-server-Xorg."

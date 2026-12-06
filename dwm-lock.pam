@@ -1,0 +1,2 @@
+# PAM service for dwm-lock (the lock screen): same checks as a normal login
+auth include login

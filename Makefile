@@ -13,7 +13,10 @@ CFG_DIR   := ${USER_HOME}/.config
 SRC = drw.c dwm.c util.c tomlparser.c
 OBJ = ${SRC:.c=.o}
 
+LOCK_PKGS = x11 xinerama cairo gdk-pixbuf-2.0
+
 all: dwm
+	@$(MAKE) --no-print-directory dwm-lock || echo "==> warning: dwm-lock (lock screen) was NOT built - it needs the development files of pam, cairo and gdk-pixbuf"
 
 .c.o:
 	${CC} -c ${CFLAGS} $<
@@ -26,8 +29,11 @@ config.h:
 dwm: ${OBJ}
 	${CC} -o $@ ${OBJ} ${LDFLAGS}
 
+dwm-lock: dwm-lock.c
+	${CC} -O2 -Wall -o $@ dwm-lock.c $(shell pkg-config --cflags ${LOCK_PKGS}) $(shell pkg-config --libs ${LOCK_PKGS}) -lpam -lm
+
 clean:
-	rm -f dwm ${OBJ} *.orig *.rej
+	rm -f dwm dwm-lock ${OBJ} *.orig *.rej
 
 install: all
 	@echo ""
@@ -35,6 +41,13 @@ install: all
 	install -Dm755 dwm ${DESTDIR}${PREFIX}/bin/dwm
 	sed "s/VERSION/${VERSION}/g" dwm.1 | install -Dm644 /dev/stdin ${DESTDIR}${MANPREFIX}/man1/dwm.1
 	install -Dm755 dwm-session ${DESTDIR}${PREFIX}/bin/dwm-session
+	if [ -x dwm-lock ]; then \
+		install -Dm755 dwm-lock ${DESTDIR}${PREFIX}/bin/dwm-lock; \
+		install -Dm644 dwm-lock.pam ${DESTDIR}/etc/pam.d/dwm-lock; \
+		echo "==> Lock screen installed (dwm-lock + /etc/pam.d/dwm-lock)"; \
+	else \
+		echo "==> dwm-lock was not built: no lock screen installed"; \
+	fi
 	@echo "==> Setting up X session entries..."
 	if [ ! -d /usr/share/xsessions ]; then \
 		mkdir -p /usr/share/xsessions; \
@@ -49,7 +62,7 @@ install: all
 	@echo "==> Syncing local repo to data dir..."
 	mkdir -p ${DATA_DIR}
 	if [ "$$(realpath .)" != "$$(realpath ${DATA_DIR})" ]; then \
-		tar --exclude=./.git --exclude=./dwm --exclude='*.o' -cf - . | tar -xf - -C ${DATA_DIR}; \
+		tar --exclude=./.git --exclude=./dwm --exclude=./dwm-lock --exclude='*.o' -cf - . | tar -xf - -C ${DATA_DIR}; \
 	fi
 	@echo "==> Installing config directories..."
 	for dir in config/*/; do \
@@ -94,6 +107,8 @@ uninstall:
 	rm -f ${DESTDIR}${PREFIX}/bin/dwm \
 		${DESTDIR}${MANPREFIX}/man1/dwm.1 \
 		${DESTDIR}${PREFIX}/bin/dwm-session \
+		${DESTDIR}${PREFIX}/bin/dwm-lock \
+		${DESTDIR}/etc/pam.d/dwm-lock \
 		/usr/share/xsessions/dwm.desktop
 
 release: dwm
