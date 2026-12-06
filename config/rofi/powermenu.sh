@@ -13,7 +13,7 @@ set -e
 set -u
 
 # All supported choices
-all=(shutdown reboot suspend logout)
+all=(lockscreen shutdown reboot suspend logout)
 
 # By default, show all (i.e., just copy the array)
 show=("${all[@]}")
@@ -38,7 +38,7 @@ icons[shutdown]=$'\Uf0425'
 icons[cancel]=$'\Uf0156'
 
 declare -A actions
-actions[lockscreen]="loginctl lock-session ${XDG_SESSION_ID-}"
+actions[lockscreen]="dwm-lock --detach"
 #actions[switchuser]="???"
 actions[logout]="loginctl terminate-session ${XDG_SESSION_ID-}"
 actions[suspend]="systemctl suspend"
@@ -229,9 +229,12 @@ fi
 
 # If not invoked by rofi, launch rofi with this script as the mode handler
 if [ -z "${ROFI_RETV+x}" ]; then
+    # window height follows the number of entries (about 49px each + 20px padding), so
+    # every option is visible without scrolling
+    menu_h=$(( ${#show[@]} * 49 + 20 ))
     exec rofi -show powermenu -modi "powermenu:$0" \
         -config "$HOME/.config/rofi/config.rasi" \
-        -theme-str 'window { location: center; anchor: center; height: 215px; width: 200px; border: 2px solid; border-radius: 14px; margin: 0; } mainbox { margin: 0; spacing: 0; } listview { margin: 0; spacing: 0; } inputbar { enabled: false; }'
+        -theme-str "window { location: center; anchor: center; height: ${menu_h}px; width: 200px; border: 2px solid; border-radius: 14px; margin: 0; } mainbox { margin: 0; spacing: 0; } listview { margin: 0; spacing: 0; } inputbar { enabled: false; }"
 fi
 
 # Don't allow custom entries
