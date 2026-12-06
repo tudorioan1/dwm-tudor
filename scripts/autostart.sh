@@ -59,6 +59,9 @@ command -v resume-hook.sh >/dev/null 2>&1 && resume-hook.sh &
 # Suspend after N minutes without input (default 15; change it in the Control Center -> Sleep Timer)
 command -v dwm-idle >/dev/null 2>&1 && dwm-idle &
 
+# Lock the screen right before the computer goes to sleep (suspend, lid, Sleep Timer)
+command -v dwm-lock-watch >/dev/null 2>&1 && dwm-lock-watch &
+
 # Polkit authentication agent (try common agents)
 for agent in \
     /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 \

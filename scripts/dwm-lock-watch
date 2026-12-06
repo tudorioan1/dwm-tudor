@@ -1,0 +1,81 @@
+#!/bin/bash
+# ─────────────────────────────────────────────────────────
+# dwm-lock-watch — locks the screen right BEFORE the computer goes to sleep, so the desktop is
+# never visible when it wakes up (suspend from the Sleep Timer, the lid, the power menu...).
+#
+# How: it holds a systemd "delay" inhibitor lock, so logind waits for it when a sleep starts.
+# On PrepareForSleep(true) it runs dwm-lock (which returns once the screen is locked and drawn),
+# then releases the inhibitor so the sleep can go on. After the resume it takes the lock again.
+# Started from autostart.sh. Needs systemd-inhibit and gdbus (glib) or dbus-monitor.
+# Set DWM_LOCKER to use another locker command.
+# ─────────────────────────────────────────────────────────
+
+LOCKER="${DWM_LOCKER:-dwm-lock}"
+INH_PID=""
+
+take_inhibitor() {
+    release_inhibitor
+    systemd-inhibit --what=sleep --mode=delay --who="dwm-lock" \
+        --why="Lock the screen before sleep" sleep infinity &
+    INH_PID=$!
+    disown "$INH_PID" 2>/dev/null
+}
+
+release_inhibitor() {
+    if [ -n "$INH_PID" ]; then
+        kill "$INH_PID" 2>/dev/null
+        INH_PID=""
+    fi
+}
+
+lock_now() {
+    # The locker returns as soon as the screen is covered; whatever happens, never keep
+    # the machine from sleeping.
+    "$LOCKER"
+    release_inhibitor
+}
+
+# Prints the raw logind signal stream (gdbus preferred, dbus-monitor as fallback)
+watch_logind() {
+    if command -v gdbus >/dev/null 2>&1; then
+        gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null
+    elif command -v dbus-monitor >/dev/null 2>&1; then
+        dbus-monitor --system "type='signal',interface='org.freedesktop.login1.Manager',member='PrepareForSleep'" 2>/dev/null
+    else
+        echo "dwm-lock-watch: neither gdbus nor dbus-monitor found - nothing to watch" >&2
+        return 1
+    fi
+}
+
+# Reads the stream on stdin: PrepareForSleep(true) = going to sleep, (false) = just resumed.
+handle_stream() {
+    local line armed=0
+    trap 'release_inhibitor' EXIT
+    take_inhibitor
+    while IFS= read -r line; do
+        case "$line" in
+            *PrepareForSleep*"(true,)"*)  lock_now ;;                                   # gdbus
+            *PrepareForSleep*"(false,)"*) take_inhibitor ;;                             # gdbus
+            *"member=PrepareForSleep"*)   armed=1 ;;                                    # dbus-monitor: header ...
+            *"boolean true"*)             if [ "$armed" = 1 ]; then lock_now; fi; armed=0 ;;           # ... then the value
+            *"boolean false"*)            if [ "$armed" = 1 ]; then take_inhibitor; fi; armed=0 ;;
+        esac
+    done
+}
+
+main() {
+    if ! command -v systemd-inhibit >/dev/null 2>&1; then
+        echo "dwm-lock-watch: systemd-inhibit not found - cannot lock before sleep" >&2
+        exit 1
+    fi
+    if ! command -v "$LOCKER" >/dev/null 2>&1; then
+        echo "dwm-lock-watch: $LOCKER not found" >&2
+        exit 1
+    fi
+    while true; do
+        watch_logind | handle_stream
+        sleep 5          # the watcher ended (bus restarted?): start it again
+    done
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then main; fi
