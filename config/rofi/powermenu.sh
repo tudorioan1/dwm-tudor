@@ -37,6 +37,14 @@ icons[reboot]=$'\Uf0709'
 icons[shutdown]=$'\Uf0425'
 icons[cancel]=$'\Uf0156'
 
+# Question shown above the Yes / No rows
+declare -A questions
+questions[lockscreen]="Lock now?"
+questions[logout]="Log out now?"
+questions[suspend]="Suspend now?"
+questions[reboot]="Reboot now?"
+questions[shutdown]="Power off now?"
+
 declare -A actions
 actions[lockscreen]="dwm-lock --detach"
 #actions[switchuser]="???"
@@ -211,9 +219,27 @@ for entry in "${all[@]}"
 do
     # Add zero-width space character (\u200b) to icon to ensure confirmation-
     # and regular messages never collide.
-    confirmationMessages[$entry]=$(write_message "${icons[$entry]}\u200b" "Yes, ${texts[$entry]}")
+    confirmationMessages[$entry]=$(write_message "${icons[$entry]}\u200b" "Yes")
 done
-confirmationMessages[cancel]=$(write_message "${icons[cancel]}" "No, cancel")
+confirmationMessages[cancel]=$(write_message "${icons[cancel]}" "No")
+
+function run_action {
+    if [ $dryrun = true ]
+    then
+        # Tell what would have been done
+        echo "Selected: $1" >&2
+    else
+        # Perform the action
+        ${actions[$1]}
+    fi
+}
+
+# Every "Yes" row looks the same, so the confirmation rows say what they are
+# through rofi's hidden "info" field instead of through their text.
+case "${ROFI_INFO-}" in
+    cancel) exit 0 ;;
+    yes:*)  run_action "${ROFI_INFO#yes:}"; exit 0 ;;
+esac
 
 if [ $# -gt 0 ]
 then
@@ -234,7 +260,7 @@ if [ -z "${ROFI_RETV+x}" ]; then
     menu_h=$(( ${#show[@]} * 49 + 20 ))
     exec rofi -show powermenu -modi "powermenu:$0" \
         -config "$HOME/.config/rofi/config.rasi" \
-        -theme-str "window { location: center; anchor: center; height: ${menu_h}px; width: 200px; border: 2px solid; border-radius: 14px; margin: 0; } mainbox { margin: 0; spacing: 0; } listview { margin: 0; spacing: 0; } inputbar { enabled: false; }"
+        -theme-str "window { location: center; anchor: center; height: ${menu_h}px; width: 200px; border: 2px solid; border-radius: 14px; margin: 0; } mainbox { margin: 0; spacing: 0; children: [message, listview]; } message { padding: 10px; } textbox { horizontal-align: 0.5; text-color: @fg0; } listview { margin: 0; spacing: 0; } inputbar { enabled: false; }"
 fi
 
 # Don't allow custom entries
@@ -260,9 +286,9 @@ else
                 if [ "$entry" = "$confirmation" ]
                 then
                     # Ask for confirmation
-                    echo -e "\0prompt\x1fAre you sure"
-                    echo -e "${confirmationMessages[$entry]}\0icon\x1f${icons[$entry]}"
-                    echo -e "${confirmationMessages[cancel]}\0icon\x1f${icons[cancel]}"
+                    echo -e "\0message\x1f${questions[$entry]}"
+                    echo -e "${confirmationMessages[$entry]}\0icon\x1f${icons[$entry]}\x1finfo\x1fyes:$entry"
+                    echo -e "${confirmationMessages[cancel]}\0icon\x1f${icons[cancel]}\x1finfo\x1fcancel"
                     exit 0
                 fi
             done
@@ -271,14 +297,7 @@ else
         fi
         if [ "$selection" = "$(print_selection "${confirmationMessages[$entry]}")" ]
         then
-            if [ $dryrun = true ]
-            then
-                # Tell what would have been done
-                echo "Selected: $entry" >&2
-            else
-                # Perform the action
-                ${actions[$entry]}
-            fi
+            run_action "$entry"
             exit 0
         fi
         if [ "$selection" = "$(print_selection "${confirmationMessages[cancel]}")" ]
