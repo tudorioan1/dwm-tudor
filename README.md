@@ -18,8 +18,7 @@
 
 
 A functional, minimalist and super fast desktop experience built on the original Suckless DWM, that was heavily modified for my needs. It includes numerous patches and customizations for a productive workflow on **Arch Linux, Fedora and Debian/Ubuntu** with X11 (Wayland is not supported).
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/17be3918-037b-4353-bb1d-9854edf116f8" />
-
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/3a160f7c-8db0-4bb4-9720-50704e98e042" />
 
 
 
@@ -139,7 +138,7 @@ To modify the keybinds, edit `~/.config/dwm-tudor/hotkeys.toml` (hot-reloading, 
 | <kbd>SUPER</kbd> + <kbd>Ctrl</kbd> + <kbd>Q</kbd> | Power menu |
 | <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>Q</kbd> | Quit dwm |
 
-<kbd>SUPER</kbd> + <kbd>B</kbd> opens your web browser: the one you picked during the install, or `brave-origin` by default. To change it, edit the `browser` variable in the `[vars]` section of `hotkeys.toml` (a command with arguments, such as `flatpak run org.mozilla.firefox`, works too).
+<kbd>SUPER</kbd> + <kbd>B</kbd> opens your web browser: the one you picked during the install, or `firefox` by default. To change it, edit the `browser` variable in the `[vars]` section of `hotkeys.toml` (a command with arguments, such as `flatpak run org.mozilla.firefox`, works too).
 
 ## Configuration
 
