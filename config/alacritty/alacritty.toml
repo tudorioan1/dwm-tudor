@@ -35,14 +35,14 @@ TERM = "xterm-256color"
 
 [font]
 #glyph_offset = { x = 1, y = 0 }
-normal.family = "JetBrainsMono Nerd Font"
+normal.family = "Iosevka Nerd Font"
 normal.style = "Regular"
-size = 14.0
+size = 15.0
 
 [font.bold]
-family = "JetBrainsMono Nerd Font"
+family = "Iosevka Nerd Font"
 style = "Bold"
 
 [font.italic]
-family = "JetBrainsMono Nerd Font"
+family = "Iosevka Nerd Font"
 style = "Italic"
