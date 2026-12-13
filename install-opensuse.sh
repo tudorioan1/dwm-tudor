@@ -162,12 +162,40 @@ info "Installing runtime dependencies..."
 if install_packages rofi picom dunst feh flameshot papirus-icon-theme dex mate-polkit alsa-utils git curl unzip xz xclip \
     xprop gvfs tumbler thunar-plugin-archive xdg-user-dirs \
     xdg-desktop-portal-gtk pipewire pavucontrol gnome-keyring NetworkManager NetworkManager-applet \
-    libnotify-tools rsync xdotool setxkbmap xprintidle
+    libnotify-tools rsync xdotool setxkbmap
 then
     ok "Runtime dependencies installed."
 else
     warn "Some runtime dependencies could not be installed (listed at the end)."
 fi
+
+# ── xprintidle (compiled from source) ────────────────────
+install_packages gcc glibc-devel libX11-devel libXext-devel libXss-devel || warn "Some xprintidle build dependencies are missing."
+# Used by dwm-idle (auto sleep). Built from a pinned upstream release.
+XPRINTIDLE_VERSION="0.4.0"
+build_xprintidle() {
+    if [ -x /usr/local/bin/xprintidle ]; then
+        ok "xprintidle already built (/usr/local/bin/xprintidle)."
+        return 0
+    fi
+    info "Compiling xprintidle $XPRINTIDLE_VERSION from source..."
+    local tmp
+    tmp="$(mktemp -d)" || return 1
+    if curl -fL --retry 3 -o "$tmp/src.tar.gz" \
+            "https://github.com/g0hl1n/xprintidle/archive/refs/tags/${XPRINTIDLE_VERSION}.tar.gz" \
+       && tar -xzf "$tmp/src.tar.gz" -C "$tmp" --strip-components=1 \
+       && cc -O2 -std=c99 -DXPRINTIDLE_VERSION="\"$XPRINTIDLE_VERSION\"" \
+             -o "$tmp/xprintidle" "$tmp/xprintidle.c" -lXss -lXext -lX11 \
+       && sudo install -Dm755 "$tmp/xprintidle" /usr/local/bin/xprintidle; then
+        ok "xprintidle installed to /usr/local/bin."
+        rm -rf "$tmp"
+        return 0
+    fi
+    warn "Could not build xprintidle - auto sleep will be disabled."
+    rm -rf "$tmp"
+    return 1
+}
+build_xprintidle || FAILED_PKGS+=("xprintidle (source build)")
 
 # File manager: the package is called Thunar on openSUSE
 install_any Thunar thunar || true
