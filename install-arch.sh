@@ -60,7 +60,7 @@ ok "Qt/GTK theming dependencies installed."
 
 # ── Fonts ────────────────────────────────────────────────
 info "Installing fonts..."
-install_packages noto-fonts-emoji ttf-jetbrains-mono-nerd ttf-meslo-nerd
+install_packages noto-fonts-emoji ttf-jetbrains-mono-nerd ttf-meslo-nerd ttf-iosevka-nerd
 FONT_DIR="$HOME/.local/share/fonts"
 mkdir -p "$FONT_DIR"
 if [ -d "$REPO_DIR/config/polybar/fonts" ]; then
@@ -76,6 +76,11 @@ if fc-list 2>/dev/null | grep -qi "MesloLGS Nerd Font Mono"; then
     ok "MesloLGS Nerd Font Mono available."
 else
     warn "MesloLGS Nerd Font Mono NOT found by fontconfig."
+fi
+if fc-list 2>/dev/null | grep -qi "Iosevka Nerd Font"; then
+    ok "Iosevka Nerd Font available."
+else
+    warn "Iosevka Nerd Font NOT found by fontconfig."
 fi
 ok "Fonts installed."
 

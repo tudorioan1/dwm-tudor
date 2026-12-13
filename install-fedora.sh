@@ -194,6 +194,9 @@ fi
 # (S = small line spacing) instead of unpacking the whole Meslo archive
 fetch_nerd_font Meslo.zip "$FONT_DIR/MesloLGSNerdFontMono" '*MesloLGSNerdFontMono-*.ttf' "MesloLGS Nerd Font Mono"
 
+# Iosevka Nerd Font (large download)
+fetch_nerd_font Iosevka.zip "$FONT_DIR/IosevkaNerdFont" '*IosevkaNerdFont*.ttf' "Iosevka Nerd Font"
+
 if [ -d "$REPO_DIR/config/polybar/fonts" ]; then
     cp -r "$REPO_DIR/config/polybar/fonts/"* "$FONT_DIR/"
 fi
@@ -207,6 +210,11 @@ if fc-list 2>/dev/null | grep -qi "MesloLGS Nerd Font Mono"; then
     ok "MesloLGS Nerd Font Mono available."
 else
     warn "MesloLGS Nerd Font Mono NOT found by fontconfig."
+fi
+if fc-list 2>/dev/null | grep -qi "Iosevka Nerd Font"; then
+    ok "Iosevka Nerd Font available."
+else
+    warn "Iosevka Nerd Font NOT found by fontconfig."
 fi
 ok "Fonts installed."
 
