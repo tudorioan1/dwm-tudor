@@ -85,5 +85,6 @@ done
 # Launch Polybar
 # dwm already starts polybar from setup() (spawnbar); only start it here if it is missing
 sleep 1 && pgrep -u "$(id -u)" -x polybar >/dev/null 2>&1 || "$HOME/.config/polybar/launch.sh" 2>/dev/null &
-flameshot &
+sleep 2
+env -u QT_QPA_PLATFORMTHEME /usr/bin/flameshot &
 dex -a 2>/dev/null
