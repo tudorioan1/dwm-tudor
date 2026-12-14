@@ -121,6 +121,7 @@ To modify the keybinds, edit `~/.config/dwm-tudor/hotkeys.toml` (hot-reloading, 
 | <kbd>SUPER</kbd> + <kbd>X</kbd> | Open terminal |
 | <kbd>SUPER</kbd> + <kbd>R</kbd> | Launch rofi (App Launcher) |
 | <kbd>SUPER</kbd> + <kbd>F1</kbd> | Launch dwm Control Center |
+| <kbd>SUPER</kbd> + <kbd>F2</kbd> | Launch dwm Wallpaper Picker |
 | <kbd>SUPER</kbd> + <kbd>/</kbd> | Keybind viewer |
 | <kbd>SUPER</kbd> + <kbd>Q</kbd> | Close window |
 | <kbd>SUPER</kbd> + <kbd>J</kbd> / <kbd>K</kbd> | Focus next / previous window |
@@ -130,8 +131,10 @@ To modify the keybinds, edit `~/.config/dwm-tudor/hotkeys.toml` (hot-reloading, 
 | <kbd>SUPER</kbd> + <kbd>T</kbd> / <kbd>F</kbd> / <kbd>M</kbd> | Tile layout / Float layout / Fullscreen |
 | <kbd>SUPER</kbd> + <kbd>Space</kbd> | Toggle floating |
 | <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> | Screenshot (Flameshot) |
+| <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> | Clipboard manager (CopyQ) |
 | <kbd>SUPER</kbd> + <kbd>Ctrl</kbd> + <kbd>Q</kbd> | Power menu |
 | <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>Q</kbd> | Quit dwm |
+| <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Lock session |
 
 <kbd>SUPER</kbd> + <kbd>B</kbd> opens your default web browser and <kbd>SUPER</kbd> + <kbd>E</kbd> your default file manager, both read from `mimeapps.list`. Change them in Control Center -> Default Apps.
 
