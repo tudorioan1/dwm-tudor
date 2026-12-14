@@ -28,6 +28,31 @@ if command ls /sys/class/power_supply/ 2>/dev/null | command grep -q '^BAT'; the
 	export DWM_ADAPTER=$(command ls /sys/class/power_supply/ 2>/dev/null | command grep -Ev '^BAT' | head -1)
 fi
 
+# Widgets hidden in Control Center -> Appearance -> Bar Widgets: run a filtered copy of the config
+HIDDEN="${XDG_CONFIG_HOME:-$HOME/.config}/dwm-tudor/bar-hidden"
+if [ -s "$HIDDEN" ]; then
+    FILTER=()
+    while read -r item; do
+        case "$item" in
+            seconds) FILTER+=(-e '/^time\(-alt\)\? = /s/:%S//') ;;
+            ?*)      FILTER+=(-e "/^modules-right = /s/ $item\\b//") ;;
+        esac
+    done < "$HIDDEN"
+    OUT="${XDG_RUNTIME_DIR:-/tmp}/dwm-polybar-$UID"
+    mkdir -p "$OUT"
+    # date.ini is pulled in through include-modules.ini, so inline the includes first
+    awk -v home="$HOME" '
+        function emit(f,   line, inc) {
+            while ((getline line < f) > 0) {
+                if (line ~ /^include-file[ \t]*=/) { inc = line; sub(/^[^=]*=[ \t]*/, "", inc); sub(/\$HOME/, home, inc); emit(inc) }
+                else print line
+            }
+            close(f)
+        }
+        BEGIN { emit(ARGV[1]); exit }' "$CONFIG_FILE" | sed "${FILTER[@]}" > "$OUT/config.ini"
+    CONFIG_FILE="$OUT/config.ini"
+fi
+
 # Check if xrandr is available and get monitor list
 if command -v xrandr > /dev/null 2>&1; then
     # Get list of connected monitors

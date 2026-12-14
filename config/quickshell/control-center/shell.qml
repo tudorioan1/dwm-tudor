@@ -49,7 +49,7 @@ FloatingWindow {
         if (id.startsWith("page:")) { open(id.slice(5)); return }
         if (runner.running) return
         runner.command = ["dwm-controlcenter", "do", id]
-        runner.quitAfter = ["picker", "installer", "checkdeps", "network", "gtk", "folder", "polycfg", "powermenu"].indexOf(id) >= 0
+        runner.quitAfter = ["picker", "installer", "checkdeps", "network", "gtk", "folder", "polycfg", "powermenu", "apps", "windows"].indexOf(id) >= 0
         runner.running = true
         // refresh once the 15 s automatic revert has happened
         if (id.startsWith("disp:set:")) revertTimer.restart()
@@ -200,7 +200,7 @@ FloatingWindow {
             x: 236; y: 22
             color: win.fg
             font.pixelSize: 18; font.bold: true
-            text: win.page === "fix" ? "Fix" : win.page === "themes" ? "Select Theme" : win.page === "sleep" ? "Sleep Timer" : win.page === "screen" ? "Turn Screen Off" : win.page === "lock" ? "Auto Lock" : win.sections.find(s => s[0] === win.section)[1]
+            text: win.page === "fix" ? "Fix" : win.page === "themes" ? "Select Theme" : win.page === "bar" ? "Bar Widgets" : win.page === "sleep" ? "Sleep Timer" : win.page === "screen" ? "Turn Screen Off" : win.page === "lock" ? "Auto Lock" : win.sections.find(s => s[0] === win.section)[1]
         }
         Text {
             visible: win.page !== win.section

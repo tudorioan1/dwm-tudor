@@ -416,6 +416,8 @@ page() {
             [ -z "$(installer_script)" ] || row installer "Run $(installer_script)" "Install what is missing"
             row checkdeps "Run check-deps.sh" "Show details" ;;
         actions)
+            row apps "Applications" "App launcher"
+            row windows "Window Overview" "Switch between open windows"
             row picom "Restart Picom"
             row dunst "Restart Dunst"
             row polybar "Restart Polybar"
@@ -434,11 +436,17 @@ page() {
         appearance)
             cur="$(awk -F'"' '/^\[active\]/{a=1} a && /^theme[[:space:]]*=/{print $2; exit}' "$(themes_file)")"
             row page:themes "Select Theme" "Current: $cur"
+            row page:bar "Bar Widgets" "Show or hide polybar items"
             row picker "Wallpaper Picker"
             row wallpaper "Randomize Wallpaper"
             row folder "Open Wallpaper Folder"
             row polycfg "Edit Polybar Config"
             row gtk "GTK Theme Settings" ;;
+        bar)
+            for t in "pulseaudio:Volume" "cpu:CPU" "memory:Memory" "keyboard:Keyboard Layout" "seconds:Clock Seconds"; do
+                if grep -qx "${t%%:*}" "$CFG/dwm-tudor/bar-hidden" 2>/dev/null; then row "bar:${t%%:*}" "${t#*:}" "Hidden"
+                else row "bar:${t%%:*}" "${t#*:}" "Shown" on; fi
+            done ;;
         themes)
             f="$(themes_file)"
             # name, active flag, then the theme's bar background, text and accent for the swatches
@@ -493,6 +501,13 @@ start_picom() { setsid picom --config "$CFG/picom/picom.conf" -b & }
 
 act() {
     case "$1" in
+        apps)       setsid rofi -show drun & ;;
+        windows)    setsid rofi -show window & ;;
+        bar:*)
+            f="$CFG/dwm-tudor/bar-hidden"; t="${1#bar:}"
+            mkdir -p "${f%/*}"; touch "$f"
+            if grep -qx "$t" "$f"; then sed -i "/^$t\$/d" "$f"; else echo "$t" >> "$f"; fi
+            setsid "$POLYBAR_DIR/launch.sh" & ;;
         picom)      pkill -x picom || true; sleep 0.3; start_picom; notify "Picom restarted" ;;
         dunst)      pkill -x dunst || true; sleep 0.3; setsid dunst & sleep 0.3; notify "Dunst restarted" ;;
         polybar)    setsid "$POLYBAR_DIR/launch.sh" & ;;
