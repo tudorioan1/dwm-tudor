@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Default applications (mimeapps.list) backend for dwm-controlcenter."""
+import configparser, os, sys
+from pathlib import Path
+
+CATEGORIES = {
+    "browser": ("Web Browser", "x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml"),
+    "mail": ("Email", "x-scheme-handler/mailto"),
+    "files": ("File Manager", "inode/directory"),
+    "text": ("Text Editor", "text/plain text/markdown text/x-shellscript application/json application/toml"),
+    "image": ("Image Viewer", "image/png image/jpeg image/gif image/webp image/bmp image/svg+xml"),
+    "video": ("Video Player", "video/mp4 video/x-matroska video/webm video/x-msvideo video/quicktime"),
+    "audio": ("Music Player", "audio/mpeg audio/flac audio/ogg audio/x-wav audio/mp4"),
+    "pdf": ("PDF Viewer", "application/pdf"),
+    "archive": ("Archive Manager", "application/zip application/x-tar application/x-compressed-tar application/x-7z-compressed application/vnd.rar"),
+}
+HOME = Path.home()
+USER = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "mimeapps.list"
+DATA = [os.environ.get("XDG_DATA_HOME") or str(HOME / ".local/share")] + (
+    os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") + [
+    str(HOME / ".local/share/flatpak/exports/share"), "/var/lib/flatpak/exports/share"]
+
+def apps():
+    found = {}
+    for base in DATA:
+        root = Path(base) / "applications"
+        for f in sorted(root.rglob("*.desktop")):
+            appid = str(f.relative_to(root)).replace("/", "-")
+            if appid in found:
+                continue
+            p = configparser.ConfigParser(interpolation=None, strict=False)
+            try:
+                p.read(f, encoding="utf-8")
+                e = p["Desktop Entry"]
+            except (configparser.Error, KeyError, UnicodeError, OSError):
+                continue
+            hidden = e.get("Hidden", "").lower() == "true"
+            found[appid] = None if hidden else (e.get("Name", appid), set(e.get("MimeType", "").split(";")))
+    return {k: v for k, v in found.items() if v}
+
+def current(mime):
+    files = [USER, Path("/etc/xdg/mimeapps.list")] + [Path(d) / "applications/mimeapps.list" for d in DATA]
+    for f in files:
+        section = ""
+        for line in (f.read_text().splitlines() if f.is_file() else []):
+            if line.startswith("["):
+                section = line.strip()
+            elif section == "[Default Applications]" and line.partition("=")[0].strip() == mime:
+                return line.partition("=")[2].split(";")[0].strip()
+    return ""
+
+def save(mimes, appid):
+    lines = USER.read_text().splitlines() if USER.is_file() else []
+    if "[Default Applications]" not in lines:
+        lines.append("[Default Applications]")
+    start = lines.index("[Default Applications]") + 1
+    end = next((i for i in range(start, len(lines)) if lines[i].startswith("[")), len(lines))
+    body = [l for l in lines[start:end] if l.partition("=")[0].strip() not in mimes]
+    lines[start:end] = [f"{m}={appid}" for m in mimes] + body
+    USER.parent.mkdir(parents=True, exist_ok=True)
+    tmp = USER.with_name("mimeapps.list.tmp")
+    tmp.write_text("\n".join(lines) + "\n")
+    tmp.replace(USER.resolve() if USER.is_symlink() else USER)
+
+def row(*c):
+    print("\t".join((list(c) + ["", ""])[:4]))
+
+cmd, installed = sys.argv[1], apps()
+if cmd == "list":
+    for key, (label, types) in CATEGORIES.items():
+        cur = current(types.split()[0])
+        row(f"page:apps:{key}", label, installed.get(cur, (cur or "Not set",))[0])
+else:
+    key = sys.argv[2]
+    types = CATEGORIES[key][1].split()
+    if cmd == "apps":
+        cur = current(types[0])
+        matches = sorted((v[0].lower(), k, v[0]) for k, v in installed.items() if v[1] & set(types))
+        for _, appid, name in matches:
+            row(f"app:{key}:{appid}", name, "Default" if appid == cur else appid, "on" if appid == cur else "")
+        if not matches:
+            row("-", "No installed application supports this", "", "empty")
+    elif cmd == "set":
+        appid = sys.argv[3]
+        # the main type always; the others only if the application declares them
+        save([m for i, m in enumerate(types) if i == 0 or m in installed[appid][1]], appid)
