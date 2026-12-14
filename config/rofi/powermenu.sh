@@ -257,10 +257,12 @@ fi
 if [ -z "${ROFI_RETV+x}" ]; then
     # window height follows the number of entries (about 49px each + 20px padding), so
     # every option is visible without scrolling
-    menu_h=$(( ${#show[@]} * 49 + 20 ))
+    # Uptime line at the bottom (read when the menu opens)
+    up=$(awk '{ s = int($1); d = int(s / 86400); h = int(s % 86400 / 3600); m = int(s % 3600 / 60)
+                printf "Up %s%s%dm", (d ? d "d " : ""), (d || h ? h "h " : ""), m }' /proc/uptime)
     exec rofi -show powermenu -modi "powermenu:$0" \
         -config "$HOME/.config/rofi/config.rasi" \
-        -theme-str "window { location: center; anchor: center; height: ${menu_h}px; width: 200px; border: 2px solid; border-radius: 14px; margin: 0; } mainbox { margin: 0; spacing: 0; children: [message, listview]; } message { padding: 10px; } textbox { horizontal-align: 0.5; text-color: @fg0; } listview { margin: 0; spacing: 0; } inputbar { enabled: false; }"
+        -theme-str "window { location: center; anchor: center; width: 200px; border: 2px solid; border-radius: 14px; margin: 0; } mainbox { margin: 0; spacing: 0; children: [message, listview, textbox-uptime]; } textbox-uptime { expand: false; content: \"$up\"; padding: 10px; horizontal-align: 0.5; text-color: @fg0; } message { padding: 10px; } textbox { horizontal-align: 0.5; text-color: @fg0; } listview { margin: 0; spacing: 0; lines: ${#show[@]}; fixed-height: true; scrollbar: false; } inputbar { enabled: false; }"
 fi
 
 # Don't allow custom entries
