@@ -1,0 +1,27 @@
+#!/bin/sh
+# Starts CopyQ and makes the clipboard survive closing the app you copied from: X11 empties
+# the clipboard when its owner exits, so CopyQ puts its newest history item back.
+command -v copyq >/dev/null 2>&1 || exit 0
+pgrep -u "$(id -u)" -x copyq >/dev/null || env -u QT_QPA_PLATFORMTHEME copyq >/dev/null 2>&1 &
+
+i=0
+until copyq eval '1' >/dev/null 2>&1; do
+    i=$((i + 1)); [ "$i" -lt 30 ] || exit 1
+    sleep 0.5
+done
+
+# Saved as a CopyQ command (Commands window, F6). Added once; your other commands are kept.
+copyq eval - <<'JS'
+var name = 'Keep clipboard after the source app closes'
+var all = commands()
+if (!all.some(function (c) { return c.name == name })) {
+    all.push({ name: name, isScript: true, cmd: [
+        'copyq:',
+        'var changed = onClipboardChanged',
+        'onClipboardChanged = function () {',
+        '    if (!hasData() && size()) select(0)',
+        '    else changed()',
+        '}'].join('\n') })
+    setCommands(all)
+}
+JS
