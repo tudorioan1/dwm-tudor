@@ -406,6 +406,8 @@ set_theme() {
     notify "Theme: $1" "Applying..."
 }
 
+mins() { case "$1" in 0) echo Never ;; 1) echo "1 minute" ;; *) echo "$1 minutes" ;; esac ; }
+
 page() {
     local m cur t f
     case "$1" in
@@ -447,6 +449,24 @@ page() {
                 END { for (i = 1; i <= n; i++) { t = names[i]
                     printf "theme:%s\t%s\t%s\t%s\t%s,%s,%s\n", t, t, (t == cur ? "Active" : ""), (t == cur ? "on" : ""), c[t,"polybar_bg"], c[t,"polybar_fg"], c[t,"polybar_accent"] } }
             ' "$f" ;;
+        power)
+            t="$(get_sleep_minutes)"
+            row page:sleep "Sleep Timer" "$(mins "$t")"
+            row page:screen "Turn Screen Off" "$(mins "$(cat "$CFG/dwm-tudor/screen-minutes" 2>/dev/null || echo 0)")"
+            row page:lock "Auto Lock" "$(mins "$(cat "$CFG/dwm-tudor/lock-minutes" 2>/dev/null || echo 0)")"
+            if command -v powerprofilesctl >/dev/null; then
+                cur="$(powerprofilesctl get 2>/dev/null || true)"
+                for m in power-saver balanced performance; do
+                    powerprofilesctl list 2>/dev/null | grep -q "$m:" || continue
+                    if [ "$m" = "$cur" ]; then row "profile:$m" "Profile: $m" "Active" on; else row "profile:$m" "Profile: $m"; fi
+                done
+            fi
+            row powermenu "Power Menu" "Shut down, reboot, lock, suspend, log out" ;;
+        screen|lock)
+            cur="$(cat "$CFG/dwm-tudor/$1-minutes" 2>/dev/null || echo 0)"
+            for m in 1 5 10 15 30 60 0; do
+                if [ "$m" = "$cur" ]; then row "$1:$m" "$(mins "$m")" "Selected" on; else row "$1:$m" "$(mins "$m")"; fi
+            done ;;
         sleep)
             cur="$(get_sleep_minutes)"
             for m in 1 5 10 15 30 60 0; do
@@ -487,6 +507,11 @@ act() {
         gtk)        if command -v nwg-look >/dev/null; then setsid nwg-look & else notify "nwg-look is not installed"; fi ;;
         disp:*)     dwm-display do "${1#disp:}" ;;
         theme:*)    set_theme "${1#theme:}" ;;
+        screen:*|lock:*)
+            mkdir -p "$CFG/dwm-tudor"; echo "${1#*:}" > "$CFG/dwm-tudor/${1%%:*}-minutes"
+            pgrep -u "$(id -u)" -x dwm-idle >/dev/null || setsid dwm-idle & ;;
+        profile:*)  powerprofilesctl set "${1#profile:}" ;;
+        powermenu)  setsid "$CFG/rofi/powermenu.sh" & ;;
         sleep:*)    set_sleep_minutes "${1#sleep:}" ;;
         app:*)      IFS=: read -r _ cat id <<<"$1"; dwm-defaultapps set "$cat" "$id" ;;
     esac

@@ -24,9 +24,9 @@ if [ -z "${QT_QPA_PLATFORMTHEME:-}" ]; then
     fi
 fi
 
-# Monitor settings saved by the Control Center. Only its own block of ~/.xprofile is run here:
-# startx does not read that file, and a display manager has already run all of it.
-[ -f "$HOME/.xprofile" ] && sed -n '/^# >>> dwm display/,/^# <<< dwm display/p' "$HOME/.xprofile" | sh
+# ~/.xprofile: monitor settings saved by the Control Center, plus anything you add yourself.
+# startx never reads this file (some display managers do, so keep its commands safe to run twice).
+[ -f "$HOME/.xprofile" ] && . "$HOME/.xprofile"
 
 AUTOSTART="${XDG_DATA_HOME:-$HOME/.local/share}/dwm-tudor/scripts/autostart.sh"
 

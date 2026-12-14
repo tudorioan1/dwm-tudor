@@ -56,8 +56,35 @@ sleep_blocked() {
 now_ms() { echo $(( $(date +%s) * 1000 )); }
 
 last_resume_ms=0
+screen_off=0
+locked=0
+
+# true once the machine has been idle for the minutes stored in file $1 (0 or missing = never)
+idle_for() {
+    local m
+    m="$(cat "$(dirname "$CONF_FILE")/$1" 2>/dev/null)"
+    case "$m" in ''|0|*[!0-9]*) return 1 ;; esac
+    [ "$idle" -ge $(( m * 60000 )) ]
+}
 
 while true; do
+    # Auto lock and screen off (Control Center -> Power)
+    idle="$(xprintidle 2>/dev/null)"
+    case "$idle" in ''|*[!0-9]*) idle=0 ;; esac
+    if idle_for lock-minutes && ! fullscreen_active; then
+        [ "$locked" = 1 ] || dwm-lock --detach
+        locked=1
+    else
+        locked=0
+    fi
+    if idle_for screen-minutes && ! fullscreen_active; then
+        [ "$screen_off" = 1 ] || { xset +dpms; xset dpms 0 0 0; xset dpms force off; }
+        screen_off=1
+    elif [ "$screen_off" = 1 ]; then
+        xset -dpms      # back to the session default
+        screen_off=0
+    fi
+
     minutes="$(read_minutes)"
 
     if [ "$minutes" -gt 0 ]; then
