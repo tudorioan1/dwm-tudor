@@ -4,6 +4,7 @@ import Quickshell.Io
 
 FloatingWindow {
     id: win
+    readonly property string uiFont: "Inter Nerd Font Propo"
     title: "dwm-controlcenter"
     implicitWidth: 960
     implicitHeight: 700
@@ -100,7 +101,7 @@ FloatingWindow {
         anchors.right: parent.right
         height: 32
 
-        Text {
+        Text { font.family: win.uiFont;
             anchors.left: parent.left
             anchors.leftMargin: 14
             anchors.verticalCenter: parent.verticalCenter
@@ -177,7 +178,7 @@ FloatingWindow {
                     readonly property bool active: win.section === modelData[0]
                     width: side.width; height: 38; radius: 8
                     color: active || tabMouse.containsMouse ? win.panel : "transparent"
-                    Text {
+                    Text { font.family: win.uiFont;
                         anchors.verticalCenter: parent.verticalCenter
                         x: 12
                         text: parent.modelData[1]
@@ -196,13 +197,13 @@ FloatingWindow {
 
         Rectangle { x: 212; width: 1; height: parent.height; color: win.panel }
 
-        Text {
+        Text { font.family: win.uiFont;
             x: 236; y: 22
             color: win.fg
-            font.pixelSize: 18; font.bold: true
+            font.pixelSize: 18
             text: win.page === "fix" ? "Fix" : win.page === "themes" ? "Select Theme" : win.page === "bar" ? "Bar Widgets" : win.page === "sleep" ? "Sleep Timer" : win.page === "screen" ? "Turn Screen Off" : win.page === "lock" ? "Auto Lock" : win.sections.find(s => s[0] === win.section)[1]
         }
-        Text {
+        Text { font.family: win.uiFont;
             visible: win.page !== win.section
             anchors.right: parent.right; anchors.rightMargin: 24
             y: 24
@@ -211,7 +212,7 @@ FloatingWindow {
             font.pixelSize: 14
             MouseArea { anchors.fill: parent; anchors.margins: -10; onClicked: win.back() }
         }
-        Text {
+        Text { font.family: win.uiFont;
             visible: win.loading || win.error !== ""
             x: 236; y: 70
             width: parent.width - 260
@@ -237,7 +238,7 @@ FloatingWindow {
                 color: clickable && mouse.containsMouse ? win.panel : "transparent"
                 border.width: 1
                 border.color: mark === "on" ? win.accent : win.panel
-                Text {
+                Text { font.family: win.uiFont;
                     anchors.verticalCenter: parent.verticalCenter
                     x: 14
                     width: parent.width * 0.55
@@ -247,7 +248,7 @@ FloatingWindow {
                     color: item.mark === "bad" ? win.urgent : win.fg
                     font.pixelSize: 14
                 }
-                Text {
+                Text { font.family: win.uiFont;
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.right: parent.right; anchors.rightMargin: 14
                     width: parent.width * 0.4

@@ -7,6 +7,7 @@ import Quickshell.Io
 
 FloatingWindow {
     id: win
+    readonly property string uiFont: "Inter Nerd Font Propo"
     title: "wallpaper-picker"
     implicitWidth: 920
     implicitHeight: 672
@@ -124,7 +125,7 @@ FloatingWindow {
             anchors.right: parent.right
             height: 32
 
-            Text {
+            Text { font.family: win.uiFont;
                 anchors.left: parent.left
                 anchors.leftMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
@@ -195,14 +196,14 @@ FloatingWindow {
                 height: 38
                 spacing: 8
 
-                Text {
+                Text { font.family: win.uiFont;
                     text: "Folder"
                     color: win.dim
                     font.pixelSize: 13
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
-                TextField {
+                TextField { font.family: win.uiFont;
                     id: pathField
                     width: parent.width - 60 - 90 - 16
                     height: parent.height
@@ -228,7 +229,7 @@ FloatingWindow {
                     color: applyArea.containsMouse ? win.fg : win.panel
                     border.width: 1
                     border.color: win.line
-                    Text {
+                    Text { font.family: win.uiFont;
                         anchors.centerIn: parent
                         text: "Apply"
                         font.pixelSize: 13
@@ -315,7 +316,7 @@ FloatingWindow {
                                 anchors.bottom: img.bottom
                                 height: 22
                                 color: Qt.rgba(win.bg.r, win.bg.g, win.bg.b, 0.8)
-                                Text {
+                                Text { font.family: win.uiFont;
                                     anchors.fill: parent
                                     anchors.leftMargin: 8
                                     anchors.rightMargin: 8
@@ -338,7 +339,7 @@ FloatingWindow {
                     }
                 }
 
-                Text {
+                Text { font.family: win.uiFont;
                     anchors.centerIn: parent
                     visible: folderModel.count === 0
                     text: "No image found in " + win.wallDir
@@ -347,7 +348,7 @@ FloatingWindow {
                 }
             }
 
-            Text {
+            Text { font.family: win.uiFont;
                 width: parent.width
                 height: 22
                 text: folderModel.count + " images |  backend = feh "
