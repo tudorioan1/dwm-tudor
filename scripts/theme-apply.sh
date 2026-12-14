@@ -515,7 +515,7 @@ fi
 if pgrep -x flameshot &>/dev/null; then
     pkill -x flameshot 2>/dev/null || true
     sleep 0.3
-    QT_QPA_PLATFORMTHEME="$QT_PLATFORM_THEME" flameshot &
+    env -u QT_QPA_PLATFORMTHEME flameshot &
 fi
 
 
