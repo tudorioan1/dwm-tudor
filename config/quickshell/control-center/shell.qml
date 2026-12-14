@@ -26,7 +26,7 @@ FloatingWindow {
     property int generation: 0
     property string error: ""
     readonly property var sections: [
-        ["health", "System Health"], ["actions", "Quick Actions"], ["keys", "Keybindings"],
+        ["health", "System Health"], ["actions", "Quick Actions"], ["display", "Display"], ["keys", "Keybindings"],
         ["appearance", "Appearance"], ["sleep", "Sleep Timer"], ["defaults", "Default Apps"], ["info", "System Info"]]
 
     function applyTheme(text) {
@@ -51,6 +51,8 @@ FloatingWindow {
         runner.command = ["dwm-controlcenter", "do", id]
         runner.quitAfter = ["picker", "installer", "checkdeps", "network", "gtk", "folder", "polycfg"].indexOf(id) >= 0
         runner.running = true
+        // refresh once the 15 s automatic revert has happened
+        if (id.startsWith("disp:set:")) revertTimer.restart()
     }
     function back() {
         if (page !== section) open(section)
@@ -60,6 +62,7 @@ FloatingWindow {
     Component.onCompleted: load()
     onClosed: Qt.quit()
 
+    Timer { id: revertTimer; interval: 17000; onTriggered: if (win.section === "display") win.load() }
     FileView {
         id: colors
         path: Quickshell.env("HOME") + "/.config/polybar/themes/minimal/colors.ini"

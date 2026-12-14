@@ -464,6 +464,7 @@ page() {
             row - "Wallpaper" "$(basename "$(grep -oP "(?<=').*(?=')" "$HOME/.fehbg" 2>/dev/null | tail -1 || echo unknown)")"
             row - "Monitors" "$(xrandr --query 2>/dev/null | grep -c ' connected' || true)" ;;
         defaults) dwm-defaultapps list ;;
+        display|out:*|res:*|rate:*|pos:*) dwm-display page "$1" ;;
         apps:*)   dwm-defaultapps apps "${1#apps:}" ;;
     esac
 }
@@ -484,6 +485,7 @@ act() {
         folder)     setsid xdg-open "$BG_DIR" & ;;
         polycfg)    setsid xdg-open "$POLYBAR_DIR/themes/minimal/config.ini" & ;;
         gtk)        if command -v nwg-look >/dev/null; then setsid nwg-look & else notify "nwg-look is not installed"; fi ;;
+        disp:*)     dwm-display do "${1#disp:}" ;;
         theme:*)    set_theme "${1#theme:}" ;;
         sleep:*)    set_sleep_minutes "${1#sleep:}" ;;
         app:*)      IFS=: read -r _ cat id <<<"$1"; dwm-defaultapps set "$cat" "$id" ;;
