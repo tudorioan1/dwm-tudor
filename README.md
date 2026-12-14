@@ -39,7 +39,7 @@ A minimalist and fast desktop experience built for keyboard-driven work. It incl
 - **Noborder** — auto-remove borders when only one window is visible
 - **Multi-monitor** — Xinerama support with per-monitor Polybar bars
 - **Live theming** — 15 themes that restyle dwm, Polybar, rofi and the terminal at once
-- **Control Center** — rofi-based menu (<kbd>SUPER</kbd> + <kbd>F1</kbd>) for themes, system health and quick actions
+- **Control Center** — quickshell-based menu (<kbd>SUPER</kbd> + <kbd>F1</kbd>) for themes, system health and quick actions
 - **Lock screen** — `dwm-lock` shows a random wallpaper from `~/Pictures/backgrounds` (scaled to the monitor's resolution, not blurred) with a clock and a password box (your normal login password). The wallpaper stays fully opaque, with a 45% dark layer over it so the clock and password box are easy to read; change it in `~/.config/dwm-tudor/lock-shade` (0-100, `0` = no dark layer). It starts from the power menu (*lock screen*) and automatically right before the computer sleeps, so it is already locked when it wakes up
 - **Auto sleep** — the computer suspends after 15 minutes without input by default; change it (or turn it off) in the Control Center → *Sleep Timer*. Fullscreen windows never trigger it
 - **Wallpaper picker** — Quickshell grid opened from Polybar; it follows the colors of the active theme (black if none is found)
@@ -52,6 +52,10 @@ A minimalist and fast desktop experience built for keyboard-driven work. It incl
 Run the installer as a **normal user, not as root** (it calls `sudo` when needed).
 > **Choose what distro you have installed and run the command below.**
 
+Fedora :
+```bash
+git clone https://github.com/tudorioan1/dwm-tudor && cd dwm-tudor && chmod +x ./install-fedora.sh && ./install-fedora.sh
+```
 Debian/Ubuntu :
 ```bash
 git clone https://github.com/tudorioan1/dwm-tudor && cd dwm-tudor && chmod +x ./install-debian.sh && ./install-debian.sh
@@ -60,22 +64,12 @@ Arch :
 ```bash
 git clone https://github.com/tudorioan1/dwm-tudor && cd dwm-tudor && chmod +x ./install-arch.sh && ./install-arch.sh
 ```
-Fedora :
-```bash
-git clone https://github.com/tudorioan1/dwm-tudor && cd dwm-tudor && chmod +x ./install-fedora.sh && ./install-fedora.sh
-```
-
-## Beta installers (might break your system, not recommended, VERY UNSTABLE)
-openSUSE Tumbleweed :
-```bash
-git clone https://github.com/tudorioan1/dwm-tudor && cd dwm-tudor && chmod +x ./install-opensuse.sh && ./install-opensuse.sh
-```
 
 ### What the installers add
 
 - **Fonts:** JetBrainsMono Nerd Font and MesloLGS Nerd Font Mono (packages `ttf-jetbrains-mono-nerd` and `ttf-meslo-nerd` on Arch, upstream Nerd Fonts download on Fedora/Debian).
 - **Icons:** the **Papirus** icon theme (`papirus-icon-theme`), already used by rofi and dunst.
-- **Quickshell** (used by the wallpaper picker). On **Debian 13** the installer enables the official `trixie-backports` repository (it adds `/etc/apt/sources.list.d/debian-backports.sources`) and installs `quickshell` from it, together with the Qt QML modules it needs. Debian 12 is too old for Quickshell, and on Ubuntu older than 26.10 it has to be installed manually (the installer prints the PPA command).
+- **Quickshell** (used by the wallpaper picker and the control center). On **Debian 13** the installer enables the official `trixie-backports` repository (it adds `/etc/apt/sources.list.d/debian-backports.sources`) and installs `quickshell` from it, together with the Qt QML modules it needs. Debian 12 is too old for Quickshell, and on Ubuntu older than 26.10 it has to be installed manually (the installer prints the PPA command).
 - `dwm-session` is installed by `make install`; no manual copy step is needed.
 
 ### Optional settings (asked at the end of the installer)
