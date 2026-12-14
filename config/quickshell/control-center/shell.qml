@@ -6,9 +6,9 @@ FloatingWindow {
     id: win
     title: "dwm-controlcenter"
     implicitWidth: 820
-    implicitHeight: 580
-    minimumSize: Qt.size(820, 580)
-    maximumSize: Qt.size(820, 580)
+    implicitHeight: 612
+    minimumSize: Qt.size(820, 612)
+    maximumSize: Qt.size(820, 612)
     color: bg
 
     // Colours come from polybar's colors.ini, which theme-apply.sh rewrites on every theme change
@@ -91,7 +91,73 @@ FloatingWindow {
     }
 
     Item {
+        id: header
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: 32
+
+        Text {
+            anchors.left: parent.left
+            anchors.leftMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+            text: "DWM Control Center"
+            color: win.dim
+            font.pixelSize: 12
+        }
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 1
+            color: win.panel
+        }
+
+        Rectangle {
+            id: closeBtn
+            anchors.top: parent.top
+            anchors.right: parent.right
+            width: 40
+            height: parent.height - 1
+            color: closeArea.containsMouse ? win.fg : "transparent"
+
+            // The X is drawn with two rotated bars, so it does not depend on any font
+            Item {
+                anchors.centerIn: parent
+                width: 14
+                height: 14
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 16
+                    height: 1.5
+                    rotation: 45
+                    antialiasing: true
+                    color: closeArea.containsMouse ? win.bg : win.fg
+                }
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 16
+                    height: 1.5
+                    rotation: -45
+                    antialiasing: true
+                    color: closeArea.containsMouse ? win.bg : win.fg
+                }
+            }
+
+            MouseArea {
+                id: closeArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Qt.quit()
+            }
+        }
+    }
+
+    Item {
         anchors.fill: parent
+        anchors.topMargin: header.height
         focus: true
         Keys.onEscapePressed: win.back()
         Keys.onLeftPressed: win.back()
@@ -101,7 +167,6 @@ FloatingWindow {
             x: 16; y: 20
             width: 180
             spacing: 4
-            Text { text: "Control Center"; color: win.fg; font.pixelSize: 18; font.bold: true; leftPadding: 12; bottomPadding: 14 }
             Repeater {
                 model: win.sections
                 delegate: Rectangle {
