@@ -53,7 +53,7 @@
 terminal = "alacritty"
 webapp   = "webapp-launch"
 browser = "dwm-browser"       # opens the default browser from mimeapps.list
-filebrowser = "xdg-open ~"    # opens your home folder in the default file manager
+filebrowser = "gio open ~"     # opens your home folder in the default file manager
 
 # ── KEYBINDINGS ───────────────────────────────────────────────────────────────
 # One binding per line.  Save the file to reload instantly.
