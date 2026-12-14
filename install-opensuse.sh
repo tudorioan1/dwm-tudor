@@ -160,7 +160,7 @@ ok "Build dependencies installed."
 # ── Runtime dependencies ─────────────────────────────────
 info "Installing runtime dependencies..."
 if install_packages rofi picom dunst feh flameshot papirus-icon-theme dex mate-polkit alsa-utils git curl unzip xz xclip \
-    xprop gvfs tumbler thunar-plugin-archive xdg-user-dirs \
+    xprop gvfs tumbler thunar-plugin-archive xdg-user-dirs xdg-utils \
     xdg-desktop-portal-gtk pipewire pavucontrol gnome-keyring NetworkManager NetworkManager-applet \
     libnotify-tools rsync xdotool setxkbmap
 then

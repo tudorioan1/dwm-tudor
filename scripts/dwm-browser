@@ -1,0 +1,12 @@
+#!/bin/sh
+# Opens the default web browser from mimeapps.list, without opening a page (SUPER+B).
+id="$(xdg-mime query default x-scheme-handler/https)"
+[ -n "$id" ] || { notify-send "No default web browser" "Choose one in Control Center -> Default Apps"; exit 1; }
+command -v gtk-launch >/dev/null && exec gtk-launch "${id%.desktop}"
+IFS=:
+for d in "${XDG_DATA_HOME:-$HOME/.local/share}" ${XDG_DATA_DIRS:-/usr/local/share:/usr/share} \
+    "$HOME/.local/share/flatpak/exports/share" /var/lib/flatpak/exports/share /var/lib/snapd/desktop; do
+    [ -f "$d/applications/$id" ] && exec gio launch "$d/applications/$id"
+done
+notify-send "Default browser not found" "$id"
+exit 1

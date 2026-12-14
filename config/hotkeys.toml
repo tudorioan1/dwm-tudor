@@ -52,8 +52,8 @@
 [vars]
 terminal = "alacritty"
 webapp   = "webapp-launch"
-browser = "firefox"
-filebrowser = "thunar"
+browser = "dwm-browser"       # opens the default browser from mimeapps.list
+filebrowser = "xdg-open ~"    # opens your home folder in the default file manager
 
 # ── KEYBINDINGS ───────────────────────────────────────────────────────────────
 # One binding per line.  Save the file to reload instantly.
@@ -77,7 +77,7 @@ keys = [
   { mod="SUPER CTRL",       key="p",       desc="Screenshot area → clip",  func="spawn",       cmd="dwm-screenshot clip" },
 
   # ── Files & utilities ─────────────────────────────────────────────────────────
-  { mod="SUPER",            key="e",       desc="File manager",            func="spawn",       exec=["$filebrowser"] },
+  { mod="SUPER",            key="e",       desc="File manager",            func="spawn",       cmd="$filebrowser" },
   { mod="SUPER",            key="slash",   desc="Keybinds cheatsheet",     func="spawn",       cmd="dwm-keybinds" },
   { mod="SUPER",            key="F1",      desc="dwm Control center",      func="spawn",       cmd="dwm-controlcenter" },
   { mod="SUPER",            key="F2",      desc="dwm Wallpaper Picker",    func="spawn",       cmd="~/.config/quickshell/wallpaper-picker/toggle.sh" },

@@ -84,7 +84,7 @@ All three are optional: press <kbd>Enter</kbd> for yes, <kbd>n</kbd> for no. Not
 
 - **GTK look:** *Materia-dark* theme, *Papirus-Dark* icons, *Inter NF Propo* fonts and the *Bibata-Modern-Ice* cursor (the cursor is downloaded from upstream; the theme and icons come from your distro's packages). If you answer no, your current GTK theme, icons and cursor stay as they are.
 - **Bash prompt:** installs my customised bash prompt from [tudorioan1/mybash](https://github.com/tudorioan1/mybash) (cloned to `~/mybash`).
-- **Default web browser:** the installer scans the browsers installed on your system (native, Flatpak and Snap) and lets you pick one. It becomes the system default (`xdg-settings`) and the `browser` variable in `~/.config/dwm-tudor/hotkeys.toml`, which <kbd>SUPER</kbd> + <kbd>B</kbd> uses.
+- **Default web browser:** the installer lists the browsers installed on your system (native, Flatpak and Snap) and writes your choice to `~/.config/mimeapps.list`.
 
 
 ## TODOs
@@ -139,7 +139,7 @@ To modify the keybinds, edit `~/.config/dwm-tudor/hotkeys.toml` (hot-reloading, 
 | <kbd>SUPER</kbd> + <kbd>Ctrl</kbd> + <kbd>Q</kbd> | Power menu |
 | <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>Q</kbd> | Quit dwm |
 
-<kbd>SUPER</kbd> + <kbd>B</kbd> opens your web browser: the one you picked during the install, or `firefox` by default. To change it, edit the `browser` variable in the `[vars]` section of `hotkeys.toml` (a command with arguments, such as `flatpak run org.mozilla.firefox`, works too).
+<kbd>SUPER</kbd> + <kbd>B</kbd> opens your default web browser and <kbd>SUPER</kbd> + <kbd>E</kbd> your default file manager, both read from `mimeapps.list`. Change them in Control Center -> Default Apps.
 
 ## Configuration
 

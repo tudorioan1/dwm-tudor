@@ -149,32 +149,30 @@ _scan_browsers() {
     done
 }
 
-# Point the `browser` variable of hotkeys.toml at the chosen command. SUPER+B uses it.
-_hotkeys_set_browser() {
-    local cmd="$1" name="$2" esc
-    local file="${XDG_CONFIG_HOME:-$HOME/.config}/dwm-tudor/hotkeys.toml"
-    if [ ! -f "$file" ]; then
-        warn "$file not found - set  browser = \"$cmd\"  in its [vars] section yourself."
-        return 0
-    fi
-    if ! grep -q '^browser[[:space:]]*=' "$file"; then
-        warn "No 'browser' variable in $file - set it by hand: browser = \"$cmd\""
-        return 0
-    fi
-    esc="${cmd//\\/\\\\}"; esc="${esc//\"/\\\"}"                  # TOML string escaping
-    esc="$(printf '%s' "$esc" | sed -e 's/[\\&|]/\\&/g')"          # sed replacement escaping
-    sed -i -E "s|^browser[[:space:]]*=.*|browser = \"${esc}\"|" "$file"
-    # exec=[...] runs ONE program; cmd="..." goes through sh, so commands with arguments
-    # (flatpak run ..., snap run ...) work too.
-    sed -i -E '/mod="SUPER",[[:space:]]*key="b"/ s/exec=\["\$browser"\]/cmd="$browser"/' "$file"
-    ok "SUPER+B now opens $name."
+# Make <desktop id> the default browser by editing [Default Applications] in mimeapps.list.
+# Every other line of the file is kept. SUPER+B (dwm-browser) and xdg-open read it.
+_mimeapps_set_browser() {
+    local id="$1" file="${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list" tmp
+    mkdir -p "$(dirname "$file")" && touch "$file" && tmp="$(mktemp)" || return 1
+    awk -v id="$id" '
+        BEGIN { n = split("x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml", t, " ")
+                for (i = 1; i <= n; i++) mine[t[i]] = 1 }
+        function add(   i) { for (i = 1; i <= n; i++) print t[i] "=" id; done = 1 }
+        /^\[/ { sec = $0; print; if (sec == "[Default Applications]" && !done) add(); next }
+        sec == "[Default Applications]" { k = $0; sub(/[ \t]*=.*/, "", k); if (k in mine) next }
+        { print }
+        END { if (!done) { print "[Default Applications]"; add() } }
+    ' "$file" > "$tmp" && cat "$tmp" > "$file"    # cat keeps a symlinked file in place
+    local rc=$?
+    rm -f "$tmp"
+    return "$rc"
 }
 
 setup_default_browser() {
-    local ids=() names=() cmds=() id name cmd i choice=""
+    local ids=() names=() id name cmd i choice=""
     echo ""
     while IFS=$'\t' read -r id name cmd; do
-        ids+=("$id"); names+=("$name"); cmds+=("$cmd")
+        ids+=("$id"); names+=("$name")
     done < <(_scan_browsers)
     if [ "${#ids[@]}" -eq 0 ]; then
         info "No web browser found - skipping the default browser step."
@@ -198,19 +196,13 @@ setup_default_browser() {
         fi
         warn "Please type a number between 0 and ${#ids[@]}."
     done
-    id="${ids[$((choice - 1))]}"; name="${names[$((choice - 1))]}"; cmd="${cmds[$((choice - 1))]}"
+    id="${ids[$((choice - 1))]}"; name="${names[$((choice - 1))]}"
 
-    # 1) system-wide default: links in other apps, xdg-open, ...
-    if command -v xdg-settings &>/dev/null && xdg-settings set default-web-browser "$id" 2>/dev/null; then
-        ok "System default browser: $name."
-    elif command -v xdg-mime &>/dev/null \
-         && xdg-mime default "$id" x-scheme-handler/http x-scheme-handler/https text/html 2>/dev/null; then
-        ok "System default browser: $name."
+    if _mimeapps_set_browser "$id"; then
+        ok "Default browser: $name (mimeapps.list)."
     else
-        warn "Could not set the system default browser (xdg-utils missing?)."
+        warn "Could not write mimeapps.list - set the browser in Control Center -> Default Apps."
     fi
-    # 2) the SUPER+B keybind
-    _hotkeys_set_browser "$cmd" "$name"
     return 0
 }
 
