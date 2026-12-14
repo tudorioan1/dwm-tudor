@@ -9,6 +9,8 @@
 #   dwm-screenshot clip    — region select to clipboard
 # ─────────────────────────────────────────────────────────
 
+unset QT_QPA_PLATFORMTHEME   # otherwise a flameshot started from here gets an unreadable tray icon
+
 # Determine screenshot directory
 SCREENSHOT_DIR=""
 if command -v xdg-user-dir &>/dev/null; then
