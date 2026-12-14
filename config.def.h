@@ -13,18 +13,6 @@ static const int topbar                   = 1;
 #define SHOWWINICON 1
 static const char *fonts[] = { "JetBrainsMono Nerd Font Medium:size=11", "NotoColorEmoji:pixelsize=14" };
 
-/* colors */
-static const char col_bg[]     = "#1e1e2e";
-static const char col_fg[]     = "#cdd6f4";
-static const char col_border[] = "#313244";
-static const char col_accent[] = "#89b4fa";
-static const char col_selbg[]  = "#313244";
-static const char *colors[][3] = {
-	/*               fg          bg          border     */
-	[SchemeNorm] = { col_fg,     col_bg,     col_border },
-	[SchemeSel]  = { col_accent, col_selbg,  col_accent },
-};
-
 /* tagging */
 static const char *tags[] = { "1", "2", "3", "4", "5", "6" };
 
