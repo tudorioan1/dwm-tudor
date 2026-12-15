@@ -520,3 +520,6 @@ fi
 
 
 echo "theme-apply: applied theme '$THEME_NAME'"
+
+# Keep the cursor/icon choice made in the Control Center
+command -v dwm-settings >/dev/null 2>&1 && dwm-settings apply >/dev/null 2>&1 || true

@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Input, network, Bluetooth, audio, clock and cursor/icon pages for dwm-controlcenter."""
+import configparser, glob, json, os, re, shutil, subprocess as sp, sys
+from pathlib import Path
+
+HOME = Path.home()
+CFG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+STORE = CFG / "dwm-tudor/settings.json"
+CLOCKS = ["%H:%M", "%H:%M:%S", "%I:%M %p", "%a %d %b  %H:%M", "%a, %d %b %y | %H:%M:%S", "%d/%m/%Y %H:%M", "%A, %d %B  %H:%M"]
+
+def run(*a, t=20):
+    try:
+        return sp.run(a, capture_output=True, text=True, timeout=t)
+    except (OSError, sp.TimeoutExpired) as e:
+        return sp.CompletedProcess(a, 1, "", str(e))
+
+def out(*a): return run(*a).stdout
+def load(): return json.loads(STORE.read_text()) if STORE.exists() else {}
+def save(k, v):
+    s = load(); s[k] = v
+    STORE.parent.mkdir(parents=True, exist_ok=True); STORE.write_text(json.dumps(s))
+
+def row(ident, label, detail="", on=False, buttons=()):
+    b = "|".join(f"{t}={i}" for t, i in buttons)
+    print("\t".join([ident, label, detail, "on" if on else "", "", b]))
+
+# ── input ──
+def pointers():
+    return [i for i in re.findall(r"id=(\d+)\s+\[slave\s+pointer", out("xinput", "list"))]
+def props(dev):
+    return dict(re.findall(r"^\s+(libinput [^(]+?) \(\d+\):\s+(.*)$", out("xinput", "list-props", dev), re.M))
+def apply_input():
+    s = load()
+    for d in pointers():
+        p = props(d)
+        def put(name, *v):
+            if name in p: run("xinput", "set-prop", d, name, *map(str, v))
+        if "accel" in s: put("libinput Accel Speed", s["accel"])
+        if "flat" in s:
+            n = len(p.get("libinput Accel Profile Enabled", "0, 0").split(","))
+            put("libinput Accel Profile Enabled", *([0, 1] if s["flat"] else [1, 0]), *[0] * (n - 2))
+        for key, name in (("natural", "Natural Scrolling"), ("tap", "Tapping"), ("left", "Left Handed")):
+            if key in s: put(f"libinput {name} Enabled", int(s[key]))
+
+# ── look ──
+def themes(kind):
+    found = set()
+    for base in (HOME / ".icons", HOME / ".local/share/icons", Path("/usr/share/icons")):
+        for d in glob.glob(f"{base}/*"):
+            cursors = os.path.isdir(f"{d}/cursors")
+            index = Path(d, "index.theme")
+            if kind == "cursor" and cursors or kind == "icons" and index.is_file() and "Directories=" in index.read_text(errors="ignore"):
+                found.add(os.path.basename(d))
+    return sorted(found - {"default", "hicolor"})
+
+def apply_look():
+    s = load()
+    keys = {k: str(s[v]) for k, v in (("gtk-cursor-theme-name", "cursor"), ("gtk-cursor-theme-size", "csize"), ("gtk-icon-theme-name", "icons")) if v in s}
+    for ver in ("gtk-3.0", "gtk-4.0"):
+        f = CFG / ver / "settings.ini"
+        c = configparser.ConfigParser(interpolation=None); c.optionxform = str; c.read(f)
+        if keys:
+            if not c.has_section("Settings"): c.add_section("Settings")
+            c["Settings"].update(keys)
+            f.parent.mkdir(parents=True, exist_ok=True)
+            with f.open("w") as h: c.write(h, space_around_delimiters=False)
+    for k, v in keys.items():
+        run("gsettings", "set", "org.gnome.desktop.interface", k[4:].replace("-name", ""), v)
+    x = {k: s[v] for k, v in (("Xcursor.theme", "cursor"), ("Xcursor.size", "csize")) if v in s}
+    if x:
+        f = HOME / ".Xresources"
+        old = [l for l in (f.read_text().splitlines() if f.exists() else []) if l.split(":")[0] not in x]
+        f.write_text("\n".join(old + [f"{k}: {v}" for k, v in x.items()]) + "\n")
+        if shutil.which("xrdb"): sp.run(["xrdb", "-merge"], input="".join(f"{k}: {v}\n" for k, v in x.items()), text=True)
+        run("xsetroot", "-cursor_name", "left_ptr")
+    if "cursor" in s:
+        d = HOME / ".icons/default"; d.mkdir(parents=True, exist_ok=True)
+        (d / "index.theme").write_text(f"[Icon Theme]\nInherits={s['cursor']}\n")
+
+def apply_clock():
+    f = CFG / "polybar/themes/minimal/modules/date.ini"
+    if "clock" in load() and f.is_file():
+        f.write_text(re.sub(r'^(time(?:-alt)? = ).*$', lambda m: m[1] + f'"{load()["clock"]}"', f.read_text(), flags=re.M))
+
+def add_theme():
+    """An existing themes.toml is never overwritten by make install: append the new theme to it."""
+    mine, new = CFG / "dwm-tudor/themes.toml", HOME / ".local/share/dwm-tudor/config/themes.toml"
+    if mine.is_file() and new.is_file() and "[theme.github-dark]" not in mine.read_text():
+        m = re.search(r"^\[theme\.github-dark\].*?(?=^\[|\Z)", new.read_text(), re.M | re.S)
+        if m: mine.write_text(mine.read_text() + "\n" + m[0])
+
+def polybar():
+    if not (CFG / "polybar/launch.sh").is_file(): return
+    sp.Popen([str(CFG / "polybar/launch.sh")], start_new_session=True, stdout=sp.DEVNULL, stderr=sp.DEVNULL)
+
+# ── pages ──
+def page(name):
+    s = load()
+    if name == "input":
+        a = float(s.get("accel", 0))
+        row("-", "Mouse speed", f"{a:+.1f}", buttons=[("-", f"set:accel:{max(-1, a - .2):.1f}"), ("+", f"set:accel:{min(1, a + .2):.1f}")])
+        for key, label, dflt in (("flat", "Flat profile (no acceleration)", 0), ("natural", "Natural scrolling", 0), ("tap", "Tap to click", 0), ("left", "Left handed", 0)):
+            v = int(s.get(key, dflt))
+            row(f"set:{key}:{1 - v}", label, "On" if v else "Off", v)
+    elif name == "network":
+        for line in out("nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device").splitlines():
+            dev, kind, state, con = (re.split(r"(?<!\\):", line) + [""] * 4)[:4]
+            row("-", f"{dev} ({kind})", f"{state} {con}".strip(), state == "connected")
+        if "enabled" in out("nmcli", "radio", "wifi"): row("wifi:off", "Wi-Fi", "On - click to turn off", True)
+        else: row("wifi:on", "Wi-Fi", "Off - click to turn on")
+        seen = set()
+        for line in out("nmcli", "-t", "-f", "IN-USE,SIGNAL,SECURITY,SSID", "device", "wifi", "list").splitlines():
+            used, sig, sec, ssid = (re.split(r"(?<!\\):", line, maxsplit=3) + [""] * 4)[:4]
+            ssid = ssid.replace("\\:", ":")
+            if ssid and ssid not in seen:
+                seen.add(ssid)
+                row(f"join:{ssid}", ssid, f"{sig}%  {sec or 'open'}", used == "*")
+        row("nmedit", "Edit connections", "nm-connection-editor")
+    elif name == "bluetooth":
+        on = "Powered: yes" in out("bluetoothctl", "show")
+        row(f"btpower:{'off' if on else 'on'}", "Bluetooth", "On" if on else "Off", on)
+        row("btscan", "Scan for devices", "8 seconds")
+        for mac, title in re.findall(r"^Device (\S+) (.*)$", out("bluetoothctl", "devices"), re.M):
+            c = "Connected: yes" in out("bluetoothctl", "info", mac)
+            row(f"bt:{'disconnect' if c else 'connect'}:{mac}", title, "Connected" if c else "Click to connect", c)
+        row("blueman", "Blueman manager", "Pair new devices")
+    elif name == "audio":
+        for kind, title in (("sink", "Output"), ("source", "Input")):
+            default = out("pactl", f"get-default-{kind}").strip()
+            for d in json.loads(out("pactl", "-f", "json", "list", f"{kind}s") or "[]"):
+                if d["name"].endswith(".monitor"): continue
+                n, vol = d["name"], next(iter(d["volume"].values()))["value_percent"]
+                row(f"pa:default:{kind}:{n}", f"{title}: {d['description']}", "Muted" if d["mute"] else vol, n == default,
+                    [("-", f"pa:vol:{kind}:{n}:-5%"), ("+", f"pa:vol:{kind}:{n}:+5%"), ("mute", f"pa:mute:{kind}:{n}")])
+        row("pavu", "Volume control", "pavucontrol")
+    elif name == "clock":
+        import time
+        for i, f in enumerate(CLOCKS):
+            row(f"set:clock:{i}", time.strftime(f), f, s.get("clock") == f)
+    elif name in ("cursor", "icons"):
+        for t in themes(name):
+            row(f"set:{name}:{t}", t, "", s.get(name) == t)
+        if name == "cursor":
+            for z in (16, 24, 32, 48):
+                row(f"set:csize:{z}", f"Size {z}", "", s.get("csize") == z)
+
+def do(ident):
+    kind, _, rest = ident.partition(":")
+    if kind == "set":
+        key, _, v = rest.partition(":")
+        if key == "clock": save(key, CLOCKS[int(v)]); apply_clock(); polybar()
+        elif key in ("cursor", "icons"): save(key, v); apply_look()
+        elif key == "csize": save(key, int(v)); apply_look()
+        else: save(key, float(v) if key == "accel" else int(v)); apply_input()
+    elif kind == "wifi": run("nmcli", "radio", "wifi", rest)
+    elif kind == "join" and run("nmcli", "device", "wifi", "connect", rest, t=30).returncode:
+        term = next(filter(shutil.which, ("alacritty", "kitty", "xterm")), "xterm")
+        sp.Popen([term, "-e", "nmcli", "--ask", "device", "wifi", "connect", rest], start_new_session=True)
+    elif kind == "btpower": run("bluetoothctl", "power", rest)
+    elif kind == "btscan": run("bluetoothctl", "--timeout", "8", "scan", "on")
+    elif kind == "bt": run("bluetoothctl", *rest.split(":", 1))
+    elif kind == "pa":
+        verb, t, n = rest.split(":", 2)
+        if verb == "default": run("pactl", f"set-default-{t}", n)
+        elif verb == "mute": run("pactl", f"set-{t}-mute", n, "toggle")
+        else:
+            n, step = n.rsplit(":", 1); run("pactl", f"set-{t}-volume", n, step)
+    elif kind in ("nmedit", "blueman", "pavu"):
+        sp.Popen([{"nmedit": "nm-connection-editor", "blueman": "blueman-manager", "pavu": "pavucontrol"}[kind]], start_new_session=True)
+
+if __name__ == "__main__":
+    if sys.argv[1] == "page": page(sys.argv[2])
+    elif sys.argv[1] == "do": do(sys.argv[2])
+    else: add_theme(); apply_look(); apply_clock(); apply_input()

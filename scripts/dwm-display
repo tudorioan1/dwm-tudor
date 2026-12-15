@@ -78,6 +78,13 @@ def page(name):
         row("disp:keep", "Keep changes", "Saves to ~/.xprofile", True)
         row("disp:revert", "Revert", "Automatic after 15 seconds")
     if kind == "display":
+        boxes = []
+        for n, o in state.items():
+            if o["on"]:
+                w, h = map(int, o["mode"].split("x")[:2])
+                if o["rotate"] in ("left", "right"): w, h = h, w
+                boxes.append(",".join([n, *o["pos"].split("x"), str(w), str(h)]))
+        print("\t".join(["-", "", "", "", "", "", ";".join(boxes)]))
         for n, o in state.items():
             info = f"{o['mode']} @ {o['rate']} Hz" if o["on"] else "Off"
             row(f"page:out:{n}", n, info + (" (primary)" if o["primary"] else ""))

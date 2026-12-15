@@ -118,6 +118,7 @@ if install_packages rofi picom dunst feh flameshot copyq papirus-icon-theme pami
     xprop thunar gvfs tumbler thunar-archive-plugin xdg-user-dirs xdg-utils \
     xdg-desktop-portal-gtk pipewire pavucontrol gnome-keyring NetworkManager network-manager-applet \
     libnotify rsync xdotool setxkbmap
+    install_packages xinput bluez blueman pavucontrol || warn "Some Control Center packages are missing."
 then
     ok "Runtime dependencies installed."
 else

@@ -47,6 +47,7 @@ install_packages rofi picom dunst feh quickshell papirus-icon-theme flameshot co
     xorg-xprop xdotool xorg-setxkbmap thunar gvfs tumbler thunar-archive-plugin nwg-look xdg-user-dirs xdg-utils \
     xdg-desktop-portal-gtk pipewire pavucontrol gnome-keyring networkmanager network-manager-applet \
     libnotify rsync xprintidle
+    install_packages xorg-xinput bluez bluez-utils blueman pavucontrol || warn "Some Control Center packages are missing."
 ok "Runtime dependencies installed."
 
 # ── Qt / GTK theming ─────────────────────────────────────

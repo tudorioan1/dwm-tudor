@@ -32,6 +32,9 @@ fi
 # seconds late so polybar's tray exists (and without the Qt theme, like flameshot).
 command -v dwm-clipboard >/dev/null 2>&1 && (sleep 5; exec dwm-clipboard) >/dev/null 2>&1 &
 
+# Saved Control Center choices: input devices, cursor, icons, clock
+command -v dwm-settings >/dev/null 2>&1 && (sleep 2; exec dwm-settings apply) >/dev/null 2>&1 &
+
 AUTOSTART="${XDG_DATA_HOME:-$HOME/.local/share}/dwm-tudor/scripts/autostart.sh"
 
 if [ -x "$AUTOSTART" ]; then

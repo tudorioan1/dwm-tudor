@@ -1,5 +1,5 @@
 @import "config/general"
 @import "config/icons"
-@import "colorscheme/github-dark"
+@import "colorscheme/nord"
 
 @import "themes/gnomio"
