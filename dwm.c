@@ -116,6 +116,7 @@ struct Client {
 	int bw, oldbw;
 	unsigned int tags;
 	int isfixed, isfloating, isurgent, neverfocus, oldstate, isfullscreen, isterminal, noswallow;
+	int isabove; /* Keep selected utility windows above regular clients. */
 	int issteam;
 	int beingmoved;
 	int fakefullscreen;
@@ -1580,6 +1581,11 @@ manage(Window w, XWindowAttributes *wa)
 	c->y = c->mon->my + (c->mon->mh - HEIGHT(c)) / 2;
 	XSelectInput(dpy, w, EnterWindowMask|FocusChangeMask|PropertyChangeMask|StructureNotifyMask);
 	grabbuttons(c, 0);
+	/* Keep this utility window above ordinary clients, even when unfocused. */
+	if (!strcmp(c->name, "dwm-controlcenter")) {
+		c->isfloating = 1;
+		c->isabove = 1;
+	}
 	if (!c->isfloating)
 		c->isfloating = c->oldstate = trans != None || c->isfixed;
 	if (c->isfloating)
@@ -2161,8 +2167,12 @@ restack(Monitor *m)
 	XWindowChanges wc;
 
 	drawbar(m);
-	if (!m->sel)
+	if (!m->sel) {
+		for (c = m->stack; c; c = c->snext)
+			if (c->isabove && ISVISIBLE(c))
+				XRaiseWindow(dpy, c->win);
 		return;
+	}
 	if (m->sel->isfloating || !m->lt[m->sellt]->arrange)
 		XRaiseWindow(dpy, m->sel->win);
 	if (m->lt[m->sellt]->arrange) {
@@ -2174,6 +2184,10 @@ restack(Monitor *m)
 				wc.sibling = c->win;
 			}
 	}
+	/* Re-raise pinned utilities after DWM's normal stacking pass. */
+	for (c = m->stack; c; c = c->snext)
+		if (c->isabove && ISVISIBLE(c))
+			XRaiseWindow(dpy, c->win);
 	XSync(dpy, False);
 	while (XCheckMaskEvent(dpy, EnterWindowMask, &ev));
 }
@@ -2489,6 +2503,7 @@ setfocus(Client *c)
 void
 setfullscreen(Client *c, int fullscreen)
 {
+	Client *above;
 	XEvent ev;
 	int savestate = 0, restorestate = 0;
 
@@ -2554,6 +2569,12 @@ setfullscreen(Client *c, int fullscreen)
 	 */
 	if (!c->isfullscreen)
 		while (XCheckMaskEvent(dpy, EnterWindowMask, &ev));
+
+	/* Fullscreen clients are normally raised explicitly; re-raise the pinned
+	 * Control Center afterwards so it remains accessible above them as well. */
+	for (above = c->mon->stack; above; above = above->snext)
+		if (above->isabove && ISVISIBLE(above))
+			XRaiseWindow(dpy, above->win);
 }
 
 Layout *last_layout;
