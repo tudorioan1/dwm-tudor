@@ -340,7 +340,8 @@ FloatingWindow {
         }
 
         ListView {
-            visible: win.page !== "wallpaper"
+            id: settingsList
+            visible: win.page !== "wallpaper" && win.page !== "bluetooth"
             x: 228; y: 60
             width: parent.width - 244
             height: parent.height - 72
@@ -374,6 +375,16 @@ FloatingWindow {
                 color: clickable && mouse.containsMouse ? win.panel : "transparent"
                 border.width: header ? 0 : 1
                 border.color: mark === "on" ? win.accent : win.panel
+                Rectangle {
+                    visible: item.header
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    height: 1
+                    color: win.panel
+                }
                 Text { font.family: win.uiFont;
                     anchors.verticalCenter: parent.verticalCenter
                     x: 14
@@ -436,6 +447,147 @@ FloatingWindow {
             }
         }
 
+
+        // Integrated Bluetooth device manager. It uses BlueZ through bluetoothctl,
+        // presenting the core Blueman device actions directly inside this page.
+        ListView {
+            id: bluetoothList
+            visible: win.page === "bluetooth"
+            x: 228; y: 60
+            width: parent.width - 244
+            height: parent.height - 72
+            clip: true
+            spacing: 6
+            model: win.rows
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {
+                width: 6
+                contentItem: Rectangle { implicitWidth: 6; color: win.dim; radius: 3 }
+                background: Rectangle { color: "transparent" }
+            }
+
+            delegate: Item {
+                id: btRow
+                required property var modelData
+                readonly property bool heading: modelData[3] === "header"
+                readonly property bool hasActions: (modelData[5] || "").length > 0
+                readonly property bool active: modelData[3] === "on"
+                readonly property bool bad: modelData[3] === "bad"
+                readonly property bool clickable: !!modelData[0] && modelData[0] !== "-" && !heading
+                width: bluetoothList.width
+                height: heading ? 38 : hasActions ? 82 : 62
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.leftMargin: heading ? 0 : 2
+                    anchors.rightMargin: heading ? 0 : 2
+                    radius: heading ? 0 : 7
+                    color: heading ? "transparent" : (btMouse.containsMouse && btRow.clickable ? win.panel : "transparent")
+                    border.width: heading ? 0 : 1
+                    border.color: active ? win.accent : win.panel
+                }
+
+                Rectangle {
+                    visible: heading
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 1
+                    color: win.panel
+                }
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 14
+                    y: btRow.heading ? Math.round((parent.height - implicitHeight) / 2) : (btRow.hasActions ? 16 : 13)
+                    text: btRow.heading ? String(btRow.modelData[1]).toUpperCase() : btRow.modelData[1]
+                    color: btRow.bad ? win.urgent : btRow.heading ? win.accent : win.fg
+                    font.family: win.uiFont
+                    font.pixelSize: btRow.heading ? 12 : 16
+                    font.letterSpacing: btRow.heading ? 2 : 0
+                    elide: Text.ElideRight
+                    width: btRow.hasActions ? parent.width * 0.46 : parent.width * 0.56
+                }
+
+                Text {
+                    visible: !btRow.heading && btRow.hasActions
+                    anchors.left: parent.left
+                    anchors.leftMargin: 14
+                    y: 47
+                    width: parent.width * 0.46
+                    text: btRow.modelData[2]
+                    color: win.dim
+                    font.family: win.uiFont
+                    font.pixelSize: 12
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    visible: !btRow.heading && !btRow.hasActions
+                    anchors.right: parent.right
+                    anchors.rightMargin: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width * 0.42
+                    horizontalAlignment: Text.AlignRight
+                    text: btRow.modelData[2]
+                    color: btRow.bad ? win.urgent : btRow.active ? win.accent : win.dim
+                    font.family: win.uiFont
+                    font.pixelSize: 13
+                    elide: Text.ElideRight
+                }
+
+                Row {
+                    visible: btRow.hasActions
+                    anchors.right: parent.right
+                    anchors.rightMargin: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+                    Repeater {
+                        model: (btRow.modelData[5] || "").split("|").filter(b => b)
+                        delegate: Rectangle {
+                            required property string modelData
+                            readonly property int splitAt: modelData.indexOf("=")
+                            readonly property string actionLabel: splitAt >= 0 ? modelData.slice(0, splitAt) : modelData
+                            readonly property string actionId: splitAt >= 0 ? modelData.slice(splitAt + 1) : ""
+                            width: actionText.implicitWidth + 24
+                            height: 30
+                            radius: 6
+                            color: actionMouse.containsMouse ? win.accent : win.panel
+                            border.width: 1
+                            border.color: actionMouse.containsMouse ? win.accent : win.dim
+                            Text {
+                                id: actionText
+                                anchors.centerIn: parent
+                                text: parent.actionLabel
+                                color: actionMouse.containsMouse ? win.bg : win.fg
+                                font.family: win.uiFont
+                                font.pixelSize: 12
+                            }
+                            MouseArea {
+                                id: actionMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (parent.actionId.length) win.activate(parent.actionId)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                MouseArea {
+                    id: btMouse
+                    anchors.fill: parent
+                    z: -1
+                    hoverEnabled: true
+                    cursorShape: btRow.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: {
+                        if (btRow.clickable) win.activate(btRow.modelData[0])
+                    }
+                }
+            }
+        }
 
         // Embedded wallpaper picker: replaces the normal Appearance options in this window.
         Item {
