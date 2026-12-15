@@ -1,10 +1,15 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import QtQuick.Controls
+import QtQuick.Effects
+import Qt.labs.folderlistmodel
 
 FloatingWindow {
     id: win
     readonly property string uiFont: "Inter Nerd Font Propo"
+    // Match the config root used by theme-apply.sh, including custom XDG_CONFIG_HOME.
+    readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
     title: "dwm-controlcenter"
     implicitWidth: 1140
     implicitHeight: 820
@@ -26,6 +31,12 @@ FloatingWindow {
     property bool loading: true
     property int generation: 0
     property string error: ""
+
+    // Wallpaper picker state. It is rendered inside this Control Center window.
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string wallpaperStateFile: configHome + "/quickshell/wallpaper-picker/last-dir"
+    property string wallpaperDir: home + "/Pictures/backgrounds"
+    property string wallpaperCurrent: ""
     readonly property var sections: [
         ["health", "System Health", "Checks and fixes"],
         ["actions", "Quick Actions", "Launchers and restarts"],
@@ -53,7 +64,7 @@ FloatingWindow {
         "resolution refresh rate monitor screen layout|display|display", "wifi wireless network ethernet interface|network|network",
         "bluetooth devices blueman|bluetooth|bluetooth", "audio volume sound speaker microphone pavucontrol|audio|audio",
         "theme colors|appearance|themes", "clock time date format bar|appearance|clock", "cursor pointer size|appearance|cursor",
-        "icon theme|appearance|icons", "wallpaper background gtk|appearance|appearance", "bar widgets|appearance|bar",
+        "icon theme|appearance|icons", "wallpaper background gtk|appearance|wallpaper", "bar widgets|appearance|bar",
         "sleep timer suspend|power|sleep", "screen off dpms|power|screen", "auto lock|power|lock", "default apps browser|defaults|defaults",
         "keyboard shortcuts keybindings|keys|keys", "health dependencies|health|health", "system info kernel|info|info",
         "restart picom notifications clipboard launcher|actions|actions"]
@@ -75,7 +86,20 @@ FloatingWindow {
             if (m && map[m[1]]) win[map[m[1]]] = m[2]
         }
     }
-    function open(name) { page = name; rows = []; load() }
+    function open(name) {
+        // The wallpaper picker is an in-place page, not a separate process/window.
+        if (name === "wallpaper" || name === "wallpaper-picker" || name === "picker") {
+            ++generation
+            page = "wallpaper"
+            rows = []
+            loading = false
+            error = ""
+            return
+        }
+        page = name
+        rows = []
+        load()
+    }
     function load() {
         loading = true
         error = ""
@@ -87,9 +111,11 @@ FloatingWindow {
         if (id === "-") return
         if (id.startsWith("go:")) { const p = id.split(":"); searchBox.text = ""; section = p[1]; open(p[2]); return }
         if (id.startsWith("page:")) { open(id.slice(5)); return }
+        // The Appearance page's existing picker action now opens this embedded view.
+        if (id === "picker" || id === "wallpaper" || id === "wallpaper-picker") { open("wallpaper"); return }
         if (runner.running) return
         runner.command = ["dwm-controlcenter", "do", id]
-        runner.quitAfter = ["picker", "installer", "checkdeps", "network", "gtk", "folder", "polycfg", "powermenu", "apps", "windows"].indexOf(id) >= 0
+        runner.quitAfter = ["installer", "checkdeps", "network", "gtk", "folder", "polycfg", "powermenu", "apps", "windows"].indexOf(id) >= 0
         runner.running = true
         // refresh once the 15 s automatic revert has happened
         if (id.startsWith("disp:set:")) revertTimer.restart()
@@ -99,20 +125,56 @@ FloatingWindow {
         else Qt.quit()
     }
 
+    function expandWallpaperPath(path) {
+        path = path.trim()
+        if (path === "~") path = home
+        else if (path.startsWith("~/")) path = home + path.slice(1)
+        if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1)
+        return path
+    }
+
+    function applyWallpaperDir(path) {
+        wallpaperDir = expandWallpaperPath(path)
+        wallpaperPathField.text = wallpaperDir
+        wallpaperDirStore.setText(wallpaperDir)
+    }
+
+    function setWallpaper(path) {
+        wallpaperFeh.running = false
+        wallpaperFeh.command = ["feh", "--bg-fill", path]
+        wallpaperFeh.running = true
+        wallpaperCurrent = path
+    }
+
     Component.onCompleted: {
         const p = Quickshell.env("DWM_CC_PAGE")
-        if (p && sections.some(x => x[0] === p)) { section = p; open(p) } else load()
+        try {
+            const savedDir = wallpaperDirStore.text().trim()
+            if (savedDir.length > 0) wallpaperDir = expandWallpaperPath(savedDir)
+        } catch (e) {}
+        wallpaperPathField.text = wallpaperDir
+        if (p === "wallpaper" || p === "wallpaper-picker") { section = "appearance"; open("wallpaper") }
+        else if (p && sections.some(x => x[0] === p)) { section = p; open(p) }
+        else load()
     }
     onClosed: Qt.quit()
 
     Timer { id: revertTimer; interval: 18200; onTriggered: if (win.section === "display") win.load() }
     FileView {
         id: colors
-        path: Quickshell.env("HOME") + "/.config/dwm-tudor/colors.ini"
+        // Use the generated palette shared with Polybar and the Power Menu.
+        // theme-apply.sh updates this file whenever the general theme changes.
+        path: win.configHome + "/polybar/themes/minimal/colors.ini"
         watchChanges: true
         onFileChanged: reload()
         onLoaded: win.applyTheme(text())
     }
+    FileView {
+        id: wallpaperDirStore
+        path: win.wallpaperStateFile
+        blockLoading: true
+    }
+    Process { id: wallpaperFeh }
     Component {
         id: loader
         Process {
@@ -256,7 +318,7 @@ FloatingWindow {
             x: 236; y: 22
             color: win.fg
             font.pixelSize: 20
-            text: win.page === "fix" ? "Fix" : win.page === "themes" ? "Select Theme" : win.page === "bar" ? "Bar Widgets" : win.page === "clock" ? "Clock Format" : win.page === "cursor" ? "Cursor" : win.page === "icons" ? "Icon Theme" : win.page === "sleep" ? "Sleep Timer" : win.page === "screen" ? "Turn Screen Off" : win.page === "lock" ? "Auto Lock" : win.sections.find(s => s[0] === win.section)[1]
+            text: win.page === "wallpaper" ? "Wallpaper Picker" : win.page === "fix" ? "Fix" : win.page === "themes" ? "Select Theme" : win.page === "bar" ? "Bar Widgets" : win.page === "clock" ? "Clock Format" : win.page === "cursor" ? "Cursor" : win.page === "icons" ? "Icon Theme" : win.page === "sleep" ? "Sleep Timer" : win.page === "screen" ? "Turn Screen Off" : win.page === "lock" ? "Auto Lock" : win.sections.find(s => s[0] === win.section)[1]
         }
         Text { font.family: win.uiFont;
             visible: win.page !== win.section
@@ -268,7 +330,7 @@ FloatingWindow {
             MouseArea { anchors.fill: parent; anchors.margins: -10; onClicked: win.back() }
         }
         Text { font.family: win.uiFont;
-            visible: win.loading || win.error !== ""
+            visible: win.page !== "wallpaper" && (win.loading || win.error !== "")
             x: 236; y: 70
             width: parent.width - 260
             wrapMode: Text.Wrap
@@ -278,6 +340,7 @@ FloatingWindow {
         }
 
         ListView {
+            visible: win.page !== "wallpaper"
             x: 228; y: 60
             width: parent.width - 244
             height: parent.height - 72
@@ -369,6 +432,197 @@ FloatingWindow {
                             MouseArea { anchors.fill: parent; onClicked: win.activate(parent.modelData.slice(parent.cut + 1)) }
                         }
                     }
+                }
+            }
+        }
+
+
+        // Embedded wallpaper picker: replaces the normal Appearance options in this window.
+        Item {
+            id: wallpaperPickerView
+            visible: win.page === "wallpaper"
+            x: 228; y: 60
+            width: parent.width - 244
+            height: parent.height - 72
+
+            Column {
+                anchors.fill: parent
+                spacing: 12
+
+                Row {
+                    width: parent.width
+                    height: 38
+                    spacing: 8
+
+                    Text {
+                        text: "Folder"
+                        color: win.dim
+                        font.family: win.uiFont
+                        font.pixelSize: 13
+                        width: 48
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    TextField {
+                        id: wallpaperPathField
+                        width: parent.width - 48 - 90 - 16
+                        height: parent.height
+                        color: win.fg
+                        selectionColor: win.accent
+                        selectedTextColor: win.bg
+                        font.family: win.uiFont
+                        font.pixelSize: 13
+                        leftPadding: 10
+                        verticalAlignment: TextInput.AlignVCenter
+                        placeholderText: "~/Pictures/backgrounds"
+                        placeholderTextColor: win.dim
+                        background: Rectangle {
+                            color: win.panel
+                            border.width: 1
+                            border.color: wallpaperPathField.activeFocus ? win.accent : win.panel
+                            radius: 5
+                        }
+                        onAccepted: win.applyWallpaperDir(text)
+                    }
+
+                    Rectangle {
+                        width: 90
+                        height: parent.height
+                        radius: 5
+                        color: wallpaperApplyArea.containsMouse ? win.accent : win.panel
+                        border.width: 1
+                        border.color: win.panel
+                        Text {
+                            anchors.centerIn: parent
+                            text: "Apply"
+                            font.family: win.uiFont
+                            font.pixelSize: 13
+                            color: wallpaperApplyArea.containsMouse ? win.bg : win.fg
+                        }
+                        MouseArea {
+                            id: wallpaperApplyArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: win.applyWallpaperDir(wallpaperPathField.text)
+                        }
+                    }
+                }
+
+                Item {
+                    width: parent.width
+                    height: parent.height - 38 - 12 - 22 - 12
+
+                    FolderListModel {
+                        id: wallpaperFolderModel
+                        folder: "file://" + win.wallpaperDir
+                        nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.bmp"]
+                        caseSensitive: false
+                        showDirs: false
+                        sortField: FolderListModel.Name
+                    }
+
+                    GridView {
+                        id: wallpaperGrid
+                        anchors.fill: parent
+                        clip: true
+                        model: wallpaperFolderModel
+                        readonly property int columns: 4
+                        cellWidth: Math.floor(width / columns)
+                        cellHeight: Math.round(cellWidth * 0.66)
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: ScrollBar {
+                            width: 6
+                            contentItem: Rectangle { implicitWidth: 6; color: win.dim; radius: 3 }
+                            background: Rectangle { color: "transparent" }
+                        }
+
+                        delegate: Item {
+                            id: wallpaperCell
+                            required property string fileName
+                            required property string filePath
+                            required property url fileUrl
+                            width: wallpaperGrid.cellWidth
+                            height: wallpaperGrid.cellHeight
+                            readonly property bool hovered: wallpaperMouse.containsMouse
+                            readonly property bool active: win.wallpaperCurrent === wallpaperCell.filePath
+
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 5
+                                color: win.panel
+                                radius: 5
+                                border.width: (wallpaperCell.hovered || wallpaperCell.active) ? 2 : 1
+                                border.color: wallpaperCell.active ? win.accent : (wallpaperCell.hovered ? win.dim : win.panel)
+
+                                Image {
+                                    id: wallpaperThumbnail
+                                    anchors.fill: parent
+                                    anchors.margins: 2
+                                    source: wallpaperCell.fileUrl
+                                    sourceSize.width: 420
+                                    sourceSize.height: 280
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    cache: false
+                                    visible: false
+                                }
+
+                                MultiEffect {
+                                    anchors.fill: wallpaperThumbnail
+                                    source: wallpaperThumbnail
+                                    saturation: 0.0
+                                    brightness: 0.0
+                                }
+
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    height: 22
+                                    color: Qt.rgba(win.bg.r, win.bg.g, win.bg.b, 0.82)
+                                    Text {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 8
+                                        verticalAlignment: Text.AlignVCenter
+                                        text: wallpaperCell.fileName
+                                        elide: Text.ElideMiddle
+                                        color: win.fg
+                                        font.family: win.uiFont
+                                        font.pixelSize: 11
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: wallpaperMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: win.setWallpaper(wallpaperCell.filePath)
+                            }
+                        }
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        visible: wallpaperFolderModel.count === 0
+                        text: "No images found in " + win.wallpaperDir
+                        color: win.dim
+                        font.family: win.uiFont
+                        font.pixelSize: 14
+                    }
+                }
+
+                Text {
+                    width: parent.width
+                    height: 22
+                    text: wallpaperFolderModel.count + " images  |  backend = feh"
+                    color: win.dim
+                    font.family: win.uiFont
+                    font.pixelSize: 11
+                    verticalAlignment: Text.AlignVCenter
                 }
             }
         }
