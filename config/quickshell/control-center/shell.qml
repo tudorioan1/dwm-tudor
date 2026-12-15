@@ -556,8 +556,8 @@ FloatingWindow {
         }
 
 
-        // A more readable System Health overview with a status summary,
-        // attention items, and a compact list of checks that passed.
+        // A quieter System Health dashboard: one status header, three metrics,
+        // a focused attention list, and a compact grid of passing checks.
         Item {
             id: healthPage
             visible: win.page === "health" && !win.loading && win.error === ""
@@ -580,86 +580,67 @@ FloatingWindow {
                 Column {
                     id: healthContent
                     width: parent.width
-                    spacing: 14
+                    spacing: 16
 
-                    Rectangle {
+                    Row {
                         width: parent.width
-                        height: 154
-                        radius: 10
-                        color: win.panel
-                        border.width: 1
-                        border.color: win.healthFailures.length ? win.urgent : win.accent
+                        height: 72
+                        spacing: 12
 
-                        Row {
-                            anchors.fill: parent
-                            anchors.margins: 20
-                            spacing: 18
-
-                            Column {
-                                width: parent.width - 170
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 6
-                                Text {
-                                    text: "SYSTEM OVERVIEW"
-                                    color: win.accent
-                                    font.family: win.uiFont
-                                    font.pixelSize: 11
-                                    font.letterSpacing: 2
-                                }
-                                Text {
-                                    text: win.healthFailures.length === 0 ? "Everything looks good" : "A few things need attention"
-                                    color: win.fg
-                                    font.family: win.uiFont
-                                    font.pixelSize: 23
-                                    elide: Text.ElideRight
-                                }
-                                Text {
-                                    text: win.healthFailures.length === 0
-                                        ? "Your essential desktop checks are passing."
-                                        : win.healthFailures.length + " check(s) need a closer look. Select an item below for fixes."
-                                    color: win.dim
-                                    font.family: win.uiFont
-                                    font.pixelSize: 13
-                                    wrapMode: Text.WordWrap
-                                }
-                                Rectangle {
-                                    width: parent.width
-                                    height: 7
-                                    radius: 4
-                                    color: win.bg
-                                    Rectangle {
-                                        width: parent.width * (win.healthTotal > 0 ? win.healthPassed.length / win.healthTotal : 1)
-                                        height: parent.height
-                                        radius: 4
-                                        color: win.accent
-                                    }
-                                }
+                        Column {
+                            width: parent.width - 148
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 5
+                            Text {
+                                text: "SYSTEM HEALTH  /  " + win.distro.toUpperCase()
+                                color: win.accent
+                                font.family: win.uiFont
+                                font.pixelSize: 11
+                                font.letterSpacing: 1.8
                             }
+                            Text {
+                                text: win.healthFailures.length === 0
+                                    ? "Your desktop is looking good"
+                                    : "A few things need attention"
+                                color: win.fg
+                                font.family: win.uiFont
+                                font.pixelSize: 23
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                                width: parent.width
+                            }
+                            Text {
+                                text: win.healthPassed.length + " of " + win.healthTotal + " checks are passing"
+                                color: win.dim
+                                font.family: win.uiFont
+                                font.pixelSize: 12
+                            }
+                        }
 
-                            Rectangle {
-                                width: 142
-                                height: 112
-                                radius: 9
-                                color: win.bg
-                                anchors.verticalCenter: parent.verticalCenter
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: 2
-                                    Text {
-                                        text: win.healthPassed.length + " / " + win.healthTotal
-                                        color: win.fg
-                                        font.family: win.uiFont
-                                        font.pixelSize: 27
-                                        font.weight: Font.DemiBold
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                    }
-                                    Text {
-                                        text: "checks passing"
-                                        color: win.dim
-                                        font.family: win.uiFont
-                                        font.pixelSize: 12
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                    }
+                        Rectangle {
+                            width: 132
+                            height: 34
+                            radius: 17
+                            color: "transparent"
+                            border.width: 1
+                            border.color: win.healthFailures.length > 0 ? win.urgent : win.accent
+                            anchors.verticalCenter: parent.verticalCenter
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 7
+                                Rectangle {
+                                    width: 7; height: 7; radius: 4
+                                    color: win.healthFailures.length > 0 ? win.urgent : win.accent
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                                Text {
+                                    text: win.healthFailures.length > 0 ? "ACTION NEEDED" : "ALL CLEAR"
+                                    color: win.healthFailures.length > 0 ? win.urgent : win.accent
+                                    font.family: win.uiFont
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 1
+                                    anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
                         }
@@ -667,125 +648,243 @@ FloatingWindow {
 
                     Row {
                         width: parent.width
-                        spacing: 12
-                        Rectangle {
-                            width: (parent.width - 12) / 2
-                            height: 72
-                            radius: 8
-                            color: win.bg
-                            border.width: 1
-                            border.color: win.panel
-                            Row {
-                                anchors.fill: parent
-                                anchors.margins: 14
-                                spacing: 12
-                                Text { text: "✓"; color: win.accent; font.pixelSize: 22; font.family: win.uiFont; anchors.verticalCenter: parent.verticalCenter }
+                        height: 88
+                        spacing: 10
+
+                        Repeater {
+                            model: [
+                                { label: "TOTAL CHECKS", value: win.healthTotal, note: "system checks", tone: win.fg },
+                                { label: "PASSING", value: win.healthPassed.length, note: "working as expected", tone: win.accent },
+                                { label: "ATTENTION", value: win.healthFailures.length, note: win.healthFailures.length === 1 ? "item to review" : "items to review", tone: win.healthFailures.length > 0 ? win.urgent : win.dim }
+                            ]
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: (healthContent.width - 20) / 3
+                                height: 88
+                                radius: 8
+                                color: win.panel
+                                border.width: 1
+                                border.color: win.panel
                                 Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-                                    Text { text: win.healthPassed.length; color: win.fg; font.pixelSize: 19; font.family: win.uiFont }
-                                    Text { text: "Healthy checks"; color: win.dim; font.pixelSize: 12; font.family: win.uiFont }
-                                }
-                            }
-                        }
-                        Rectangle {
-                            width: (parent.width - 12) / 2
-                            height: 72
-                            radius: 8
-                            color: win.bg
-                            border.width: 1
-                            border.color: win.panel
-                            Row {
-                                anchors.fill: parent
-                                anchors.margins: 14
-                                spacing: 12
-                                Text { text: "!"; color: win.healthFailures.length ? win.urgent : win.dim; font.pixelSize: 22; font.family: win.uiFont; anchors.verticalCenter: parent.verticalCenter }
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-                                    Text { text: win.healthFailures.length; color: win.fg; font.pixelSize: 19; font.family: win.uiFont }
-                                    Text { text: "Need attention"; color: win.dim; font.pixelSize: 12; font.family: win.uiFont }
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 15
+                                    anchors.rightMargin: 15
+                                    anchors.topMargin: 12
+                                    anchors.bottomMargin: 10
+                                    spacing: 3
+                                    Text {
+                                        text: modelData.label
+                                        color: win.dim
+                                        font.family: win.uiFont
+                                        font.pixelSize: 10
+                                        font.letterSpacing: 1.2
+                                    }
+                                    Text {
+                                        text: modelData.value
+                                        color: modelData.tone
+                                        font.family: win.uiFont
+                                        font.pixelSize: 25
+                                        font.weight: Font.DemiBold
+                                    }
+                                    Text {
+                                        text: modelData.note
+                                        color: win.dim
+                                        font.family: win.uiFont
+                                        font.pixelSize: 10
+                                        elide: Text.ElideRight
+                                        width: parent.width
+                                    }
                                 }
                             }
                         }
                     }
 
-                    Text {
+                    Column {
+                        width: parent.width
+                        spacing: 9
                         visible: win.healthFailures.length > 0
-                        text: "NEEDS ATTENTION"
-                        color: win.urgent
-                        font.family: win.uiFont
-                        font.pixelSize: 12
-                        font.letterSpacing: 2
+
+                        Row {
+                            width: parent.width
+                            height: 25
+                            spacing: 8
+                            Text {
+                                text: "NEEDS ATTENTION"
+                                color: win.urgent
+                                font.family: win.uiFont
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                font.letterSpacing: 1.5
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Rectangle {
+                                width: 21; height: 18; radius: 9
+                                color: win.bg
+                                border.width: 1; border.color: win.urgent
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: win.healthFailures.length
+                                    color: win.urgent
+                                    font.family: win.uiFont
+                                    font.pixelSize: 10
+                                }
+                            }
+                        }
+                        Text {
+                            text: "Select a check to open its suggested fix."
+                            color: win.dim
+                            font.family: win.uiFont
+                            font.pixelSize: 11
+                        }
+                        Repeater {
+                            model: win.healthFailures
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: healthContent.width
+                                height: 58
+                                radius: 7
+                                color: win.panel
+                                border.width: 1
+                                border.color: win.panel
+
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    width: 3
+                                    color: win.urgent
+                                    radius: 2
+                                }
+                                Row {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 15
+                                    anchors.rightMargin: 14
+                                    spacing: 11
+                                    Rectangle {
+                                        width: 27; height: 27; radius: 14
+                                        color: win.bg
+                                        border.width: 1; border.color: win.urgent
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "!"
+                                            color: win.urgent
+                                            font.family: win.uiFont
+                                            font.pixelSize: 15
+                                            font.weight: Font.DemiBold
+                                        }
+                                    }
+                                    Column {
+                                        width: parent.width - 120
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 3
+                                        Text {
+                                            text: modelData[1]
+                                            color: win.fg
+                                            font.family: win.uiFont
+                                            font.pixelSize: 13
+                                            elide: Text.ElideRight
+                                            width: parent.width
+                                        }
+                                        Text {
+                                            text: "Suggested fix available"
+                                            color: win.dim
+                                            font.family: win.uiFont
+                                            font.pixelSize: 10
+                                        }
+                                    }
+                                    Text {
+                                        text: "Review  ›"
+                                        color: win.accent
+                                        font.family: win.uiFont
+                                        font.pixelSize: 11
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: win.open("fix")
+                                }
+                            }
+                        }
                     }
-                    Repeater {
-                        model: win.healthFailures
-                        delegate: Rectangle {
-                            required property var modelData
-                            width: healthContent.width
-                            height: 62
-                            radius: 7
+
+                    Column {
+                        width: parent.width
+                        spacing: 9
+
+                        Row {
+                            width: parent.width
+                            height: 25
+                            spacing: 8
+                            Text {
+                                text: "PASSING CHECKS"
+                                color: win.dim
+                                font.family: win.uiFont
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                font.letterSpacing: 1.5
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Text {
+                                text: win.healthPassed.length + " verified"
+                                color: win.dim
+                                font.family: win.uiFont
+                                font.pixelSize: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+                        Rectangle {
+                            width: parent.width
+                            height: Math.max(62, Math.ceil(win.healthPassed.length / 2) * 38 + 22)
+                            radius: 8
                             color: win.panel
                             border.width: 1
-                            border.color: win.urgent
-                            Row {
-                                anchors.fill: parent
-                                anchors.margins: 13
-                                spacing: 12
-                                Rectangle { width: 3; height: parent.height - 4; radius: 2; color: win.urgent; anchors.verticalCenter: parent.verticalCenter }
-                                Column {
-                                    width: parent.width - 100
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 3
-                                    Text { text: modelData[1]; color: win.fg; font.family: win.uiFont; font.pixelSize: 14; elide: Text.ElideRight; width: parent.width }
-                                    Text { text: "Open suggested fixes"; color: win.dim; font.family: win.uiFont; font.pixelSize: 11 }
-                                }
-                                Text {
-                                    text: "Review  ›"
-                                    color: win.accent
-                                    font.family: win.uiFont
-                                    font.pixelSize: 12
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: win.open("fix")
-                            }
-                        }
-                    }
-
-                    Text {
-                        visible: win.healthPassed.length > 0
-                        text: "HEALTHY CHECKS  ·  " + win.healthPassed.length
-                        color: win.dim
-                        font.family: win.uiFont
-                        font.pixelSize: 12
-                        font.letterSpacing: 2
-                    }
-                    GridView {
-                        width: parent.width
-                        height: Math.max(40, contentHeight)
-                        interactive: false
-                        cellWidth: Math.floor(width / 2)
-                        cellHeight: 40
-                        model: win.healthPassed
-                        delegate: Rectangle {
-                            required property var modelData
-                            width: GridView.view.cellWidth - 8
-                            height: 32
-                            radius: 5
-                            color: win.bg
-                            border.width: 1
                             border.color: win.panel
-                            Row {
+
+                            GridView {
                                 anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 10
-                                spacing: 8
-                                Text { text: "✓"; color: win.accent; font.family: win.uiFont; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: modelData[1]; color: win.dim; font.family: win.uiFont; font.pixelSize: 11; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 26 }
+                                anchors.margins: 11
+                                clip: true
+                                interactive: false
+                                cellWidth: Math.floor(width / 2)
+                                cellHeight: 38
+                                model: win.healthPassed
+                                delegate: Item {
+                                    required property var modelData
+                                    width: GridView.view.cellWidth
+                                    height: 38
+                                    Row {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 10
+                                        spacing: 9
+                                        Rectangle {
+                                            width: 19; height: 19; radius: 10
+                                            color: win.bg
+                                            border.width: 1
+                                            border.color: win.accent
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "✓"
+                                                color: win.accent
+                                                font.family: win.uiFont
+                                                font.pixelSize: 11
+                                            }
+                                        }
+                                        Text {
+                                            text: modelData[1]
+                                            color: win.fg
+                                            font.family: win.uiFont
+                                            font.pixelSize: 11
+                                            elide: Text.ElideRight
+                                            width: parent.width - 32
+                                            anchors.verticalCenter: parent.verticalCenter
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
