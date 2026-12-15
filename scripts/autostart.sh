@@ -87,4 +87,5 @@ done
 sleep 1 && pgrep -u "$(id -u)" -x polybar >/dev/null 2>&1 || "$HOME/.config/polybar/launch.sh" 2>/dev/null &
 sleep 2
 env -u QT_QPA_PLATFORMTHEME /usr/bin/flameshot &
+copyq &
 dex -a 2>/dev/null
