@@ -52,6 +52,15 @@ FloatingWindow {
         ["info", "System Info", "About this machine"]]
     property string query: ""
     property string distro: "Linux"
+    readonly property var cursorThemeRows: rows.filter(r => (r[0] || "").startsWith("set:cursor:"))
+    readonly property var cursorSizeRows: rows.filter(r => (r[0] || "").startsWith("set:csize:"))
+    readonly property var healthFailures: rows.filter(r => r[3] === "bad")
+    readonly property var healthPassed: rows.filter(r => r[2] === "OK" && r[0] !== "health:summary")
+    readonly property int healthTotal: healthFailures.length + healthPassed.length
+    readonly property string healthSummary: {
+        const summary = rows.find(r => r[0] === "health:summary")
+        return summary ? summary[2] : ""
+    }
     FileView {
         path: "/etc/os-release"
         onLoaded: {
@@ -59,24 +68,79 @@ FloatingWindow {
             if (m) win.distro = m[1]
         }
     }
-    // searchable settings: words, section, page
-    readonly property var index: ["mouse speed acceleration natural scrolling touchpad tap left handed|input|input",
-        "resolution refresh rate monitor screen layout|display|display", "wifi wireless network ethernet interface|network|network",
-        "bluetooth devices blueman|bluetooth|bluetooth", "audio volume sound speaker microphone pavucontrol|audio|audio",
-        "theme colors|appearance|themes", "clock time date format bar|appearance|clock", "cursor pointer size|appearance|cursor",
-        "icon theme|appearance|icons", "wallpaper background gtk|appearance|wallpaper", "bar widgets|appearance|bar",
-        "sleep timer suspend|power|sleep", "screen off dpms|power|screen", "auto lock|power|lock", "default apps browser|defaults|defaults",
-        "keyboard shortcuts keybindings|keys|keys", "health dependencies|health|health", "system info kernel|info|info",
-        "restart picom notifications clipboard launcher|actions|actions"]
+    // Search catalogue. Every entry includes the words people are likely to type,
+    // not just the page title. Multi-word queries are matched token-by-token.
+    readonly property var searchIndex: [
+        { label: "System Health", hint: "Dependency checks, services and fixes", keywords: "health status check checks dependencies packages services missing errors diagnostics repair fix", section: "health", target: "health" },
+        { label: "Wi-Fi & Networks", hint: "Adapters, wireless networks and saved connections", keywords: "wifi wi-fi wireless network networks internet ethernet adapter connection loopback", section: "network", target: "network" },
+        { label: "Bluetooth devices", hint: "Power, pairing, trusted and connected devices", keywords: "bluetooth bt devices pair pairing connect disconnect scan discover headphones mouse keyboard blueman", section: "bluetooth", target: "bluetooth" },
+        { label: "Audio devices", hint: "Speakers, microphones, volume and mute", keywords: "audio sound speaker speakers output input microphone mic volume mute pulse pipewire", section: "audio", target: "audio" },
+        { label: "Display layout", hint: "Monitors, resolution, refresh rate and position", keywords: "display monitor monitors screen resolution refresh rate hz layout arrangement xrandr", section: "display", target: "display" },
+        { label: "Mouse & touchpad", hint: "Pointer speed, acceleration, tapping and scrolling", keywords: "mouse touchpad trackpad pointer speed acceleration natural scrolling tap click left handed", section: "input", target: "input" },
+        { label: "Cursor theme and size", hint: "Change pointer appearance and scale", keywords: "cursor cursors pointer theme themes size scale small large", section: "appearance", target: "cursor" },
+        { label: "Icon theme", hint: "Choose the desktop icon set", keywords: "icon icons theme appearance folder icons", section: "appearance", target: "icons" },
+        { label: "Desktop theme", hint: "Switch the global color theme", keywords: "theme themes colors colours dark light palette accent appearance", section: "appearance", target: "themes" },
+        { label: "Wallpaper picker", hint: "Browse and apply background images", keywords: "wallpaper background backdrop image pictures photo desktop appearance", section: "appearance", target: "wallpaper" },
+        { label: "Clock format", hint: "Change the Polybar clock and date format", keywords: "clock time date format polybar seconds 12 24 hour", section: "appearance", target: "clock" },
+        { label: "Bar widgets", hint: "Show or hide desktop bar modules", keywords: "bar polybar widgets modules cpu memory volume keyboard seconds appearance", section: "appearance", target: "bar" },
+        { label: "Sleep timer", hint: "Set automatic suspend after inactivity", keywords: "sleep suspend auto idle inactivity timer minutes power", section: "power", target: "sleep" },
+        { label: "Screen timeout", hint: "Turn the display off after inactivity", keywords: "screen display off dpms monitor timeout power", section: "power", target: "screen" },
+        { label: "Auto lock", hint: "Set when the session locks", keywords: "lock locker screen security timeout inactivity power", section: "power", target: "lock" },
+        { label: "Power profile", hint: "Choose power-saver, balanced or performance", keywords: "power profile battery saver balanced performance efficiency", section: "power", target: "power" },
+        { label: "Default applications", hint: "Choose browser and file handler defaults", keywords: "default apps application browser file mime mimeapps", section: "defaults", target: "defaults" },
+        { label: "Keyboard shortcuts", hint: "Browse desktop keybindings", keywords: "keyboard keys shortcut shortcuts keybindings hotkeys bindings", section: "keys", target: "keys" },
+        { label: "System information", hint: "Kernel, uptime, host and desktop details", keywords: "system info information about kernel uptime hostname terminal compositor distro", section: "info", target: "info" },
+        { label: "Applications launcher", hint: "Open the application launcher", keywords: "apps application launcher rofi start programs", section: "actions", target: "actions" },
+        { label: "Restart desktop services", hint: "Restart Polybar, Picom or notifications", keywords: "restart reload picom compositor dunst notifications polybar bar clipboard service", section: "actions", target: "actions" }
+    ]
+
+    function closeEnough(a, b) {
+        if (Math.abs(a.length - b.length) > 1) return false
+        let i = 0, j = 0, edits = 0
+        while (i < a.length && j < b.length) {
+            if (a[i] === b[j]) { i++; j++; continue }
+            if (++edits > 1) return false
+            if (a.length > b.length) i++
+            else if (b.length > a.length) j++
+            else { i++; j++ }
+        }
+        edits += (a.length - i) + (b.length - j)
+        return edits <= 1
+    }
+
     function search(text) {
-        query = text.toLowerCase().trim()
+        query = String(text).toLowerCase().trim()
         if (!query) { open(section); return }
-        page = section
+
+        const tokens = query.split(/\s+/).filter(Boolean)
+        const matches = []
+        for (const entry of searchIndex) {
+            const searchable = (entry.label + " " + entry.hint + " " + entry.keywords).toLowerCase()
+            const words = searchable.match(/[a-z0-9+.-]+/g) || []
+            let score = 0
+            let valid = true
+            for (const token of tokens) {
+                if (searchable.includes(token)) score += 3
+                else if (words.some(word => word.startsWith(token))) score += 4
+                else if (token.length >= 5 && words.some(word => closeEnough(word, token))) score += 1
+                else { valid = false; break }
+            }
+            if (!valid) continue
+            if (entry.label.toLowerCase().startsWith(query)) score += 8
+            if (entry.label.toLowerCase().includes(query)) score += 5
+            matches.push({ entry, score })
+        }
+        matches.sort((a, b) => b.score - a.score || a.entry.label.localeCompare(b.entry.label))
+        page = "search"
         ++generation
         loading = false
-        rows = index.map(e => e.split("|")).filter(e => e[0].indexOf(query) >= 0)
-            .map(e => ["go:" + e[1] + ":" + e[2], e[0], sections.find(x => x[0] === e[1])[1]])
-        error = rows.length ? "" : "No matching setting"
+        rows = matches.slice(0, 20).map(hit => [
+            "go:" + hit.entry.section + ":" + hit.entry.target,
+            hit.entry.label,
+            hit.entry.hint,
+            "", "", "", ""
+        ])
+        error = rows.length ? "" : "No matching settings. Try a shorter search or another keyword."
     }
 
     function applyTheme(text) {
@@ -121,7 +185,11 @@ FloatingWindow {
         if (id.startsWith("disp:set:")) revertTimer.restart()
     }
     function back() {
-        if (page !== section) open(section)
+        if (page === "search") {
+            // Clearing the field triggers search("") which restores the current section.
+            if (searchBox.text.length > 0) searchBox.text = ""
+            else open(section)
+        } else if (page !== section) open(section)
         else Qt.quit()
     }
 
@@ -267,8 +335,15 @@ FloatingWindow {
         anchors.fill: parent
         anchors.topMargin: header.height
         focus: true
-        Keys.onEscapePressed: win.back()
+        Keys.onEscapePressed: {
+            if (searchBox.text.length > 0) searchBox.text = ""
+            else win.back()
+        }
         Keys.onLeftPressed: win.back()
+        Shortcut {
+            sequence: "Ctrl+K"
+            onActivated: { searchBox.forceActiveFocus(); searchBox.selectAll() }
+        }
 
         Column {
             id: side
@@ -280,10 +355,43 @@ FloatingWindow {
                 border.width: 1; border.color: searchBox.activeFocus ? win.accent : win.panel
                 TextInput {
                     id: searchBox
-                    anchors.fill: parent; anchors.margins: 9; clip: true
-                    color: win.fg; font.family: win.uiFont; font.pixelSize: 15
+                    anchors.fill: parent
+                    anchors.leftMargin: 9
+                    anchors.rightMargin: 28
+                    anchors.topMargin: 9
+                    anchors.bottomMargin: 9
+                    clip: true
+                    color: win.fg
+                    font.family: win.uiFont
+                    font.pixelSize: 14
+                    selectByMouse: true
                     onTextChanged: win.search(text)
-                    Text { visible: !parent.text; text: "Search settings"; color: win.dim; font: parent.font }
+                    Keys.onEscapePressed: {
+                        if (text.length > 0) text = ""
+                        else win.back()
+                    }
+                    Keys.onReturnPressed: {
+                        if (win.page === "search" && win.rows.length > 0)
+                            win.activate(win.rows[0][0])
+                    }
+                    Text { visible: !parent.text; text: "Search settings…"; color: win.dim; font: parent.font }
+                }
+                Text {
+                    visible: searchBox.text.length > 0
+                    anchors.right: parent.right
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "×"
+                    color: clearSearch.containsMouse ? win.accent : win.dim
+                    font.pixelSize: 20
+                    MouseArea {
+                        id: clearSearch
+                        anchors.fill: parent
+                        anchors.margins: -5
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { searchBox.text = ""; searchBox.forceActiveFocus() }
+                    }
                 }
             }
             Repeater {
@@ -306,7 +414,7 @@ FloatingWindow {
                         id: tabMouse
                         anchors.fill: parent
                         hoverEnabled: true
-                        onClicked: { win.section = parent.modelData[0]; win.open(win.section) }
+                        onClicked: { searchBox.text = ""; win.section = parent.modelData[0]; win.open(win.section) }
                     }
                 }
             }
@@ -318,7 +426,7 @@ FloatingWindow {
             x: 236; y: 22
             color: win.fg
             font.pixelSize: 20
-            text: win.page === "wallpaper" ? "Wallpaper Picker" : win.page === "fix" ? "Fix" : win.page === "themes" ? "Select Theme" : win.page === "bar" ? "Bar Widgets" : win.page === "clock" ? "Clock Format" : win.page === "cursor" ? "Cursor" : win.page === "icons" ? "Icon Theme" : win.page === "sleep" ? "Sleep Timer" : win.page === "screen" ? "Turn Screen Off" : win.page === "lock" ? "Auto Lock" : win.sections.find(s => s[0] === win.section)[1]
+            text: win.page === "search" ? "Search results" : win.page === "wallpaper" ? "Wallpaper Picker" : win.page === "fix" ? "Fix" : win.page === "themes" ? "Select Theme" : win.page === "bar" ? "Bar Widgets" : win.page === "clock" ? "Clock Format" : win.page === "cursor" ? "Cursor" : win.page === "icons" ? "Icon Theme" : win.page === "sleep" ? "Sleep Timer" : win.page === "screen" ? "Turn Screen Off" : win.page === "lock" ? "Auto Lock" : win.sections.find(s => s[0] === win.section)[1]
         }
         Text { font.family: win.uiFont;
             visible: win.page !== win.section
@@ -341,7 +449,7 @@ FloatingWindow {
 
         ListView {
             id: settingsList
-            visible: win.page !== "wallpaper" && win.page !== "bluetooth"
+            visible: win.page !== "wallpaper" && win.page !== "bluetooth" && win.page !== "cursor" && win.page !== "health"
             x: 228; y: 60
             width: parent.width - 244
             height: parent.height - 72
@@ -447,6 +555,398 @@ FloatingWindow {
             }
         }
 
+
+        // A more readable System Health overview with a status summary,
+        // attention items, and a compact list of checks that passed.
+        Item {
+            id: healthPage
+            visible: win.page === "health" && !win.loading && win.error === ""
+            x: 228; y: 60
+            width: parent.width - 244
+            height: parent.height - 72
+
+            Flickable {
+                anchors.fill: parent
+                clip: true
+                contentWidth: width
+                contentHeight: healthContent.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar {
+                    width: 6
+                    contentItem: Rectangle { implicitWidth: 6; color: win.dim; radius: 3 }
+                    background: Rectangle { color: "transparent" }
+                }
+
+                Column {
+                    id: healthContent
+                    width: parent.width
+                    spacing: 14
+
+                    Rectangle {
+                        width: parent.width
+                        height: 154
+                        radius: 10
+                        color: win.panel
+                        border.width: 1
+                        border.color: win.healthFailures.length ? win.urgent : win.accent
+
+                        Row {
+                            anchors.fill: parent
+                            anchors.margins: 20
+                            spacing: 18
+
+                            Column {
+                                width: parent.width - 170
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 6
+                                Text {
+                                    text: "SYSTEM OVERVIEW"
+                                    color: win.accent
+                                    font.family: win.uiFont
+                                    font.pixelSize: 11
+                                    font.letterSpacing: 2
+                                }
+                                Text {
+                                    text: win.healthFailures.length === 0 ? "Everything looks good" : "A few things need attention"
+                                    color: win.fg
+                                    font.family: win.uiFont
+                                    font.pixelSize: 23
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    text: win.healthFailures.length === 0
+                                        ? "Your essential desktop checks are passing."
+                                        : win.healthFailures.length + " check(s) need a closer look. Select an item below for fixes."
+                                    color: win.dim
+                                    font.family: win.uiFont
+                                    font.pixelSize: 13
+                                    wrapMode: Text.WordWrap
+                                }
+                                Rectangle {
+                                    width: parent.width
+                                    height: 7
+                                    radius: 4
+                                    color: win.bg
+                                    Rectangle {
+                                        width: parent.width * (win.healthTotal > 0 ? win.healthPassed.length / win.healthTotal : 1)
+                                        height: parent.height
+                                        radius: 4
+                                        color: win.accent
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                width: 142
+                                height: 112
+                                radius: 9
+                                color: win.bg
+                                anchors.verticalCenter: parent.verticalCenter
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 2
+                                    Text {
+                                        text: win.healthPassed.length + " / " + win.healthTotal
+                                        color: win.fg
+                                        font.family: win.uiFont
+                                        font.pixelSize: 27
+                                        font.weight: Font.DemiBold
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                    }
+                                    Text {
+                                        text: "checks passing"
+                                        color: win.dim
+                                        font.family: win.uiFont
+                                        font.pixelSize: 12
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Row {
+                        width: parent.width
+                        spacing: 12
+                        Rectangle {
+                            width: (parent.width - 12) / 2
+                            height: 72
+                            radius: 8
+                            color: win.bg
+                            border.width: 1
+                            border.color: win.panel
+                            Row {
+                                anchors.fill: parent
+                                anchors.margins: 14
+                                spacing: 12
+                                Text { text: "✓"; color: win.accent; font.pixelSize: 22; font.family: win.uiFont; anchors.verticalCenter: parent.verticalCenter }
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 2
+                                    Text { text: win.healthPassed.length; color: win.fg; font.pixelSize: 19; font.family: win.uiFont }
+                                    Text { text: "Healthy checks"; color: win.dim; font.pixelSize: 12; font.family: win.uiFont }
+                                }
+                            }
+                        }
+                        Rectangle {
+                            width: (parent.width - 12) / 2
+                            height: 72
+                            radius: 8
+                            color: win.bg
+                            border.width: 1
+                            border.color: win.panel
+                            Row {
+                                anchors.fill: parent
+                                anchors.margins: 14
+                                spacing: 12
+                                Text { text: "!"; color: win.healthFailures.length ? win.urgent : win.dim; font.pixelSize: 22; font.family: win.uiFont; anchors.verticalCenter: parent.verticalCenter }
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 2
+                                    Text { text: win.healthFailures.length; color: win.fg; font.pixelSize: 19; font.family: win.uiFont }
+                                    Text { text: "Need attention"; color: win.dim; font.pixelSize: 12; font.family: win.uiFont }
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        visible: win.healthFailures.length > 0
+                        text: "NEEDS ATTENTION"
+                        color: win.urgent
+                        font.family: win.uiFont
+                        font.pixelSize: 12
+                        font.letterSpacing: 2
+                    }
+                    Repeater {
+                        model: win.healthFailures
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: healthContent.width
+                            height: 62
+                            radius: 7
+                            color: win.panel
+                            border.width: 1
+                            border.color: win.urgent
+                            Row {
+                                anchors.fill: parent
+                                anchors.margins: 13
+                                spacing: 12
+                                Rectangle { width: 3; height: parent.height - 4; radius: 2; color: win.urgent; anchors.verticalCenter: parent.verticalCenter }
+                                Column {
+                                    width: parent.width - 100
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 3
+                                    Text { text: modelData[1]; color: win.fg; font.family: win.uiFont; font.pixelSize: 14; elide: Text.ElideRight; width: parent.width }
+                                    Text { text: "Open suggested fixes"; color: win.dim; font.family: win.uiFont; font.pixelSize: 11 }
+                                }
+                                Text {
+                                    text: "Review  ›"
+                                    color: win.accent
+                                    font.family: win.uiFont
+                                    font.pixelSize: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: win.open("fix")
+                            }
+                        }
+                    }
+
+                    Text {
+                        visible: win.healthPassed.length > 0
+                        text: "HEALTHY CHECKS  ·  " + win.healthPassed.length
+                        color: win.dim
+                        font.family: win.uiFont
+                        font.pixelSize: 12
+                        font.letterSpacing: 2
+                    }
+                    GridView {
+                        width: parent.width
+                        height: Math.max(40, contentHeight)
+                        interactive: false
+                        cellWidth: Math.floor(width / 2)
+                        cellHeight: 40
+                        model: win.healthPassed
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: GridView.view.cellWidth - 8
+                            height: 32
+                            radius: 5
+                            color: win.bg
+                            border.width: 1
+                            border.color: win.panel
+                            Row {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 8
+                                Text { text: "✓"; color: win.accent; font.family: win.uiFont; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: modelData[1]; color: win.dim; font.family: win.uiFont; font.pixelSize: 11; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 26 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Cursor controls are deliberately separated into two cards: themes on
+        // the left, size choices on the right, instead of mixing them in one list.
+        Item {
+            id: cursorPage
+            visible: win.page === "cursor" && !win.loading && win.error === ""
+            x: 228; y: 60
+            width: parent.width - 244
+            height: parent.height - 72
+
+            Row {
+                anchors.fill: parent
+                spacing: 14
+
+                Rectangle {
+                    width: (parent.width - 14) * 0.64
+                    height: parent.height
+                    radius: 10
+                    color: win.panel
+                    border.width: 1
+                    border.color: win.panel
+
+                    Column {
+                        anchors.fill: parent
+                        anchors.margins: 18
+                        spacing: 7
+                        Text { text: "CURSOR THEME"; color: win.accent; font.family: win.uiFont; font.pixelSize: 12; font.letterSpacing: 2 }
+                        Text { text: "Choose a pointer style"; color: win.fg; font.family: win.uiFont; font.pixelSize: 20 }
+                        Text {
+                            text: {
+                                const selected = win.cursorThemeRows.find(r => r[3] === "on")
+                                return win.cursorThemeRows.length + " themes available  ·  selected: " + (selected ? selected[1] : "System default")
+                            }
+                            color: win.dim
+                            font.family: win.uiFont
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                            width: parent.width
+                        }
+                        GridView {
+                            id: cursorThemeGrid
+                            width: parent.width
+                            height: parent.height - 90
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            cellWidth: Math.floor(width / 2)
+                            cellHeight: 48
+                            model: win.cursorThemeRows
+                            ScrollBar.vertical: ScrollBar {
+                                width: 6
+                                contentItem: Rectangle { implicitWidth: 6; color: win.dim; radius: 3 }
+                                background: Rectangle { color: "transparent" }
+                            }
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: cursorThemeGrid.cellWidth - 7
+                                height: 40
+                                radius: 6
+                                color: modelData[3] === "on" ? win.accent : win.bg
+                                border.width: 1
+                                border.color: modelData[3] === "on" ? win.accent : win.dim
+                                Text {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    text: modelData[1]
+                                    color: modelData[3] === "on" ? win.bg : win.fg
+                                    font.family: win.uiFont
+                                    font.pixelSize: 12
+                                    verticalAlignment: Text.AlignVCenter
+                                    elide: Text.ElideRight
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: win.activate(modelData[0])
+                                }
+                            }
+                        }
+                        Text {
+                            visible: win.cursorThemeRows.length === 0
+                            text: "No cursor themes were found in ~/.icons or /usr/share/icons."
+                            color: win.dim
+                            font.family: win.uiFont
+                            font.pixelSize: 12
+                            wrapMode: Text.WordWrap
+                            width: parent.width
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: (parent.width - 14) * 0.36
+                    height: parent.height
+                    radius: 10
+                    color: win.panel
+                    border.width: 1
+                    border.color: win.panel
+
+                    Column {
+                        anchors.fill: parent
+                        anchors.margins: 18
+                        spacing: 12
+                        Text { text: "POINTER SIZE"; color: win.accent; font.family: win.uiFont; font.pixelSize: 12; font.letterSpacing: 2 }
+                        Text { text: "Scale the cursor"; color: win.fg; font.family: win.uiFont; font.pixelSize: 20 }
+                        Text { text: "Choose a comfortable size for your display."; color: win.dim; font.family: win.uiFont; font.pixelSize: 12; wrapMode: Text.WordWrap; width: parent.width }
+                        Repeater {
+                            model: win.cursorSizeRows
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: parent.width
+                                height: 58
+                                radius: 7
+                                color: modelData[3] === "on" ? win.accent : win.bg
+                                border.width: 1
+                                border.color: modelData[3] === "on" ? win.accent : win.dim
+                                Row {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 14
+                                    anchors.rightMargin: 14
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData[1].replace("Size ", "") + " px"
+                                        color: modelData[3] === "on" ? win.bg : win.fg
+                                        font.family: win.uiFont
+                                        font.pixelSize: 16
+                                    }
+                                    Text {
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData[3] === "on" ? "Selected" : "Apply"
+                                        color: modelData[3] === "on" ? win.bg : win.dim
+                                        font.family: win.uiFont
+                                        font.pixelSize: 12
+                                    }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: win.activate(modelData[0])
+                                }
+                            }
+                        }
+                        Text {
+                            text: "Changes apply to GTK and X11 cursor settings."
+                            color: win.dim
+                            font.family: win.uiFont
+                            font.pixelSize: 11
+                            wrapMode: Text.WordWrap
+                            width: parent.width
+                        }
+                    }
+                }
+            }
+        }
 
         // Integrated Bluetooth device manager. It uses BlueZ through bluetoothctl,
         // presenting the core Blueman device actions directly inside this page.
