@@ -20,9 +20,13 @@ def save(k, v):
     s = load(); s[k] = v
     STORE.parent.mkdir(parents=True, exist_ok=True); STORE.write_text(json.dumps(s))
 
-def row(ident, label, detail="", on=False, buttons=()):
+def row(ident, label, detail="", on=False, buttons=(), mark=None):
     b = "|".join(f"{t}={i}" for t, i in buttons)
-    print("\t".join([ident, label, detail, "on" if on else "", "", b]))
+    state = mark if mark is not None else ("on" if on else "")
+    print("\t".join([ident, label, detail, state, "", b]))
+
+def heading(title):
+    row("-", title, mark="header")
 
 # ── input ──
 def pointers():
@@ -103,27 +107,90 @@ def page(name):
             v = int(s.get(key, dflt))
             row(f"set:{key}:{1 - v}", label, "On" if v else "Off", v)
     elif name == "network":
-        for line in out("nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device").splitlines():
-            dev, kind, state, con = (re.split(r"(?<!\\):", line) + [""] * 4)[:4]
-            row("-", f"{dev} ({kind})", f"{state} {con}".strip(), state == "connected")
-        if "enabled" in out("nmcli", "radio", "wifi"): row("wifi:off", "Wi-Fi", "On - click to turn off", True)
-        else: row("wifi:on", "Wi-Fi", "Off - click to turn on")
+        # Keep hardware/interfaces visually separate from the Wi-Fi access-point list.
+        heading("Network adapters")
+        adapters = out("nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device").splitlines()
+        if adapters:
+            for line in adapters:
+                dev, kind, state, con = (re.split(r"(?<!\\):", line) + [""] * 4)[:4]
+                detail = " · ".join(part for part in (state.replace("-", " "), con) if part)
+                row("-", f"{dev}  ({kind})", detail or "No active connection", state == "connected")
+        else:
+            row("-", "No network adapters found", "NetworkManager is unavailable or has no devices")
+
+        heading("Wi-Fi")
+        wifi_on = "enabled" in out("nmcli", "radio", "wifi").lower()
+        row("wifi:off" if wifi_on else "wifi:on", "Wireless radio", "Enabled · click to turn off" if wifi_on else "Disabled · click to turn on", wifi_on)
+
+        heading("Available networks")
         seen = set()
-        for line in out("nmcli", "-t", "-f", "IN-USE,SIGNAL,SECURITY,SSID", "device", "wifi", "list").splitlines():
-            used, sig, sec, ssid = (re.split(r"(?<!\\):", line, maxsplit=3) + [""] * 4)[:4]
-            ssid = ssid.replace("\\:", ":")
-            if ssid and ssid not in seen:
-                seen.add(ssid)
-                row(f"join:{ssid}", ssid, f"{sig}%  {sec or 'open'}", used == "*")
-        row("nmedit", "Edit connections", "nm-connection-editor")
+        if wifi_on:
+            for line in out("nmcli", "-t", "-f", "IN-USE,SIGNAL,SECURITY,SSID", "device", "wifi", "list").splitlines():
+                used, sig, sec, ssid = (re.split(r"(?<!\\):", line, maxsplit=3) + [""] * 4)[:4]
+                ssid = ssid.replace("\\:", ":")
+                if ssid and ssid not in seen:
+                    seen.add(ssid)
+                    row(f"join:{ssid}", ssid, f"{sig}%  ·  {sec or 'Open'}", used == "*")
+        else:
+            row("-", "Wi-Fi is turned off", "Enable the wireless radio to discover networks")
+        if wifi_on and not seen:
+            row("-", "No networks found", "Try scanning again or move closer to an access point")
+        row("nmedit", "Connection settings", "Manage saved Wi-Fi and wired profiles")
+
     elif name == "bluetooth":
-        on = "Powered: yes" in out("bluetoothctl", "show")
-        row(f"btpower:{'off' if on else 'on'}", "Bluetooth", "On" if on else "Off", on)
-        row("btscan", "Scan for devices", "8 seconds")
+        adapter = out("bluetoothctl", "show")
+        heading("Bluetooth adapter")
+        if "Controller " in adapter:
+            on = "Powered: yes" in adapter
+            alias = re.search(r"^\s*Alias: (.+)$", adapter, re.M)
+            adapter_name = alias.group(1).strip() if alias else "Bluetooth"
+            row(f"btpower:{'off' if on else 'on'}", adapter_name, "Powered on · click to turn off" if on else "Powered off · click to turn on", on)
+            row("btscan", "Scan for devices", "Discover nearby devices for 8 seconds")
+        else:
+            row("-", "No Bluetooth adapter found", "Check that BlueZ and your Bluetooth adapter are available", mark="bad")
+
+        heading("Devices")
+        devices = []
         for mac, title in re.findall(r"^Device (\S+) (.*)$", out("bluetoothctl", "devices"), re.M):
-            c = "Connected: yes" in out("bluetoothctl", "info", mac)
-            row(f"bt:{'disconnect' if c else 'connect'}:{mac}", title, "Connected" if c else "Click to connect", c)
-        row("blueman", "Blueman manager", "Pair new devices")
+            info = out("bluetoothctl", "info", mac)
+            devices.append({
+                "mac": mac,
+                "title": title,
+                "connected": "Connected: yes" in info,
+                "paired": "Paired: yes" in info,
+                "trusted": "Trusted: yes" in info,
+            })
+
+        if not devices:
+            row("-", "No devices found", "Turn Bluetooth on and scan for nearby devices")
+        groups = (
+            ("Connected devices", [d for d in devices if d["connected"]]),
+            ("Paired devices", [d for d in devices if d["paired"] and not d["connected"]]),
+            ("Nearby devices", [d for d in devices if not d["paired"] and not d["connected"]]),
+        )
+        for group_title, members in groups:
+            if members:
+                heading(group_title)
+            for device in members:
+                mac = device["mac"]
+                connected = device["connected"]
+                paired = device["paired"]
+                trusted = device["trusted"]
+                state = ["Connected" if connected else "Not connected"]
+                if paired: state.append("Paired")
+                if trusted: state.append("Trusted")
+                else: state.append("Not trusted")
+                buttons = []
+                if connected:
+                    buttons.append(("Disconnect", f"bt:disconnect:{mac}"))
+                elif paired:
+                    buttons.append(("Connect", f"bt:connect:{mac}"))
+                else:
+                    buttons.append(("Pair", f"bt:pair:{mac}"))
+                if paired:
+                    buttons.append(("Untrust" if trusted else "Trust", f"bt:{'untrust' if trusted else 'trust'}:{mac}"))
+                    buttons.append(("Remove", f"bt:remove:{mac}"))
+                row("-", device["title"], f"{mac}  ·  {'  /  '.join(state)}", connected, buttons)
     elif name == "audio":
         for kind, title in (("sink", "Output"), ("source", "Input")):
             default = out("pactl", f"get-default-{kind}").strip()
@@ -158,7 +225,10 @@ def do(ident):
         sp.Popen([term, "-e", "nmcli", "--ask", "device", "wifi", "connect", rest], start_new_session=True)
     elif kind == "btpower": run("bluetoothctl", "power", rest)
     elif kind == "btscan": run("bluetoothctl", "--timeout", "8", "scan", "on")
-    elif kind == "bt": run("bluetoothctl", *rest.split(":", 1))
+    elif kind == "bt":
+        verb, _, mac = rest.partition(":")
+        if verb in ("connect", "disconnect", "pair", "trust", "untrust", "remove") and mac:
+            run("bluetoothctl", verb, mac, t=30)
     elif kind == "pa":
         verb, t, n = rest.split(":", 2)
         if verb == "default": run("pactl", f"set-default-{t}", n)
