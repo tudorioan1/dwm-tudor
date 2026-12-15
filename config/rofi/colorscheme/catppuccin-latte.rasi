@@ -1,11 +1,9 @@
-/* Catppuccin Latte — colours for themes/rofi-catppuccin-latte.rasi (derived from [theme.catppuccin-latte] in themes.toml) */
+/* catppuccin-latte: generated from [theme.catppuccin-latte] in themes.toml */
 * {
-    bg0: #EFF1F5;          /* window background (same as the Polybar) */
-    bg1: #DCE0E8;          /* secondary panels */
-
-    fg0: #4C4F69;          /* main text */
-    fg1: #6C6F85;          /* secondary text */
-
+    bg0: #EFF1F5;
+    bg1: #ACB0BE;
+    fg0: #4C4F69;
+    fg1: #85889A;
     red: #D20F39;
     red-trans: #D20F3915;
     green: #40A02B;
@@ -18,8 +16,6 @@
     purple-trans: #EA76CB15;
     aqua: #179299;
     aqua-trans: #17929915;
-
-    /* Theme accent: window border, input field and selection (see themes/gnomio.rasi) */
-    accent: #8839EF;
-    accent-trans: #8839EF1A;
+    accent: #7287FD;
+    accent-trans: #7287FD15;
 }

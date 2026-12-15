@@ -1,11 +1,9 @@
-/* Solarized Light — colours for themes/rofi-solarized-light.rasi (derived from [theme.solarized-light] in themes.toml) */
+/* solarized-light: generated from [theme.solarized-light] in themes.toml */
 * {
-    bg0: #FDF6E3;          /* window background (same as the Polybar) */
-    bg1: #EEE8D5;          /* secondary panels */
-
-    fg0: #475A61;          /* main text */
-    fg1: #6C7C7C;          /* secondary text */
-
+    bg0: #FDF6E3;
+    bg1: #DDD6C1;
+    fg0: #657B83;
+    fg1: #9AA6A5;
     red: #DC322F;
     red-trans: #DC322F15;
     green: #859900;
@@ -18,8 +16,6 @@
     purple-trans: #D3368215;
     aqua: #2AA198;
     aqua-trans: #2AA19815;
-
-    /* Theme accent: window border, input field and selection (see themes/gnomio.rasi) */
-    accent: #2075B1;
-    accent-trans: #2075B120;
+    accent: #268BD2;
+    accent-trans: #268BD215;
 }

@@ -1,11 +1,9 @@
-/* Catppuccin Mocha — colours for themes/rofi-catppuccin.rasi (derived from [theme.catppuccin] in themes.toml) */
+/* catppuccin: generated from [theme.catppuccin] in themes.toml */
 * {
-    bg0: #1E1E2E;          /* window background (same as the Polybar) */
-    bg1: #313244;          /* secondary panels */
-
-    fg0: #CDD6F4;          /* main text */
-    fg1: #7F849C;          /* secondary text */
-
+    bg0: #1E1E2E;
+    bg1: #313244;
+    fg0: #CDD6F4;
+    fg1: #9096AF;
     red: #F38BA8;
     red-trans: #F38BA815;
     green: #A6E3A1;
@@ -18,8 +16,6 @@
     purple-trans: #F5C2E715;
     aqua: #94E2D5;
     aqua-trans: #94E2D515;
-
-    /* Theme accent: window border, input field and selection (see themes/gnomio.rasi) */
     accent: #CBA6F7;
     accent-trans: #CBA6F715;
 }

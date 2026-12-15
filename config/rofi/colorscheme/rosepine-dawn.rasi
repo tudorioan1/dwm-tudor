@@ -1,11 +1,9 @@
-/* Rosé Pine Dawn — colours for themes/rofi-rosepine-dawn.rasi (derived from [theme.rosepine-dawn] in themes.toml) */
+/* rosepine-dawn: generated from [theme.rosepine-dawn] in themes.toml */
 * {
-    bg0: #FAF4ED;          /* window background (same as the Polybar) */
-    bg1: #EFE4DB;          /* secondary panels */
-
-    fg0: #575279;          /* main text */
-    fg1: #797593;          /* secondary text */
-
+    bg0: #FAF4ED;
+    bg1: #DFDAD9;
+    fg0: #575279;
+    fg1: #908BA2;
     red: #B4637A;
     red-trans: #B4637A15;
     green: #286983;
@@ -18,8 +16,6 @@
     purple-trans: #907AA915;
     aqua: #D7827E;
     aqua-trans: #D7827E15;
-
-    /* Theme accent: window border, input field and selection (see themes/gnomio.rasi) */
-    accent: #7E649B;
-    accent-trans: #7E649B20;
+    accent: #B4637A;
+    accent-trans: #B4637A15;
 }

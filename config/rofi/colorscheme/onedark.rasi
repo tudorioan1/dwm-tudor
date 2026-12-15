@@ -1,11 +1,9 @@
-/* One Dark — colours for themes/rofi-onedark.rasi (derived from [theme.onedark] in themes.toml) */
+/* onedark: generated from [theme.onedark] in themes.toml */
 * {
-    bg0: #282C34;          /* window background (same as the Polybar) */
-    bg1: #3E4451;          /* secondary panels */
-
-    fg0: #ABB2BF;          /* main text */
-    fg1: #848D9B;          /* secondary text */
-
+    bg0: #282C34;
+    bg1: #3E4451;
+    fg0: #ABB2BF;
+    fg1: #7D838E;
     red: #E06C75;
     red-trans: #E06C7515;
     green: #98C379;
@@ -18,8 +16,6 @@
     purple-trans: #C678DD15;
     aqua: #56B6C2;
     aqua-trans: #56B6C215;
-
-    /* Theme accent: window border, input field and selection (see themes/gnomio.rasi) */
     accent: #61AFEF;
     accent-trans: #61AFEF15;
 }

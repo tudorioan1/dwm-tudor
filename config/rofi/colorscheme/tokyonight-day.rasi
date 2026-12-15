@@ -1,11 +1,9 @@
-/* Tokyo Night Day — colours for themes/rofi-tokyonight-day.rasi (derived from [theme.tokyonight-day] in themes.toml) */
+/* tokyonight-day: generated from [theme.tokyonight-day] in themes.toml */
 * {
-    bg0: #E1E2E7;          /* window background (same as the Polybar) */
-    bg1: #D0D5E3;          /* secondary panels */
-
-    fg0: #2F4E9E;          /* main text */
-    fg1: #5C669F;          /* secondary text */
-
+    bg0: #E1E2E7;
+    bg1: #D0D0D5;
+    fg0: #3760BF;
+    fg1: #728ECD;
     red: #F52A65;
     red-trans: #F52A6515;
     green: #587539;
@@ -18,8 +16,6 @@
     purple-trans: #9854F115;
     aqua: #007197;
     aqua-trans: #00719715;
-
-    /* Theme accent: window border, input field and selection (see themes/gnomio.rasi) */
-    accent: #1560C7;
-    accent-trans: #1560C720;
+    accent: #3760BF;
+    accent-trans: #3760BF15;
 }

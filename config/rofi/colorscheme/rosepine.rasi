@@ -1,11 +1,9 @@
-/* Rosé Pine — colours for themes/rofi-rosepine.rasi (derived from [theme.rosepine] in themes.toml) */
+/* rosepine: generated from [theme.rosepine] in themes.toml */
 * {
-    bg0: #191724;          /* window background (same as the Polybar) */
-    bg1: #26233A;          /* secondary panels */
-
-    fg0: #E0DEF4;          /* main text */
-    fg1: #807C97;          /* secondary text */
-
+    bg0: #191724;
+    bg1: #26233A;
+    fg0: #E0DEF4;
+    fg1: #9A98AB;
     red: #EB6F92;
     red-trans: #EB6F9215;
     green: #31748F;
@@ -18,8 +16,6 @@
     purple-trans: #C4A7E715;
     aqua: #EBBCBA;
     aqua-trans: #EBBCBA15;
-
-    /* Theme accent: window border, input field and selection (see themes/gnomio.rasi) */
     accent: #C4A7E7;
     accent-trans: #C4A7E715;
 }

@@ -1,11 +1,9 @@
-/* Everforest — colours for themes/rofi-everforest.rasi (derived from [theme.everforest] in themes.toml) */
+/* everforest: generated from [theme.everforest] in themes.toml */
 * {
-    bg0: #2D353B;          /* window background (same as the Polybar) */
-    bg1: #3D4841;          /* secondary panels */
-
-    fg0: #D3C6AA;          /* main text */
-    fg1: #8A978E;          /* secondary text */
-
+    bg0: #2D353B;
+    bg1: #3D4841;
+    fg0: #D3C6AA;
+    fg1: #999383;
     red: #E67E80;
     red-trans: #E67E8015;
     green: #A7C080;
@@ -18,8 +16,6 @@
     purple-trans: #D699B615;
     aqua: #83C092;
     aqua-trans: #83C09215;
-
-    /* Theme accent: window border, input field and selection (see themes/gnomio.rasi) */
     accent: #A7C080;
     accent-trans: #A7C08015;
 }

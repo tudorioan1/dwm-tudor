@@ -1,0 +1,21 @@
+/* github-dark: generated from [theme.github-dark] in themes.toml */
+* {
+    bg0: #0d1117;
+    bg1: #21262d;
+    fg0: #c9d1d9;
+    fg1: #878E95;
+    red: #ff7b72;
+    red-trans: #ff7b7215;
+    green: #3fb950;
+    green-trans: #3fb95015;
+    yellow: #d29922;
+    yellow-trans: #d2992215;
+    blue: #58a6ff;
+    blue-trans: #58a6ff15;
+    purple: #bc8cff;
+    purple-trans: #bc8cff15;
+    aqua: #39c5cf;
+    aqua-trans: #39c5cf15;
+    accent: #58a6ff;
+    accent-trans: #58a6ff15;
+}

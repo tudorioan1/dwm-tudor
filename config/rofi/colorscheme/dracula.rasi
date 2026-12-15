@@ -1,11 +1,9 @@
-/* Dracula — colours for themes/rofi-dracula.rasi (derived from [theme.dracula] in themes.toml) */
+/* dracula: generated from [theme.dracula] in themes.toml */
 * {
-    bg0: #282A36;          /* window background (same as the Polybar) */
-    bg1: #44475A;          /* secondary panels */
-
-    fg0: #F8F8F2;          /* main text */
-    fg1: #7B88BE;          /* secondary text */
-
+    bg0: #282A36;
+    bg1: #44475A;
+    fg0: #F8F8F2;
+    fg1: #AFB0B0;
     red: #FF5555;
     red-trans: #FF555515;
     green: #50FA7B;
@@ -18,8 +16,6 @@
     purple-trans: #FF79C615;
     aqua: #8BE9FD;
     aqua-trans: #8BE9FD15;
-
-    /* Theme accent: window border, input field and selection (see themes/gnomio.rasi) */
-    accent: #C199F9;
-    accent-trans: #C199F915;
+    accent: #BD93F9;
+    accent-trans: #BD93F915;
 }
