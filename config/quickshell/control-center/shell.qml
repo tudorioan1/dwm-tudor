@@ -12,7 +12,7 @@ FloatingWindow {
     maximumSize: Qt.size(1140, 820)
     color: bg
 
-    // Colours come from polybar's colors.ini, which theme-apply.sh rewrites on every theme change
+    // Colours come from colors.ini, which theme-apply.sh rewrites on every theme change
     property color bg: "#080808"
     property color panel: "#333333"
     property color fg: "#cccccc"
@@ -52,11 +52,11 @@ FloatingWindow {
     readonly property var index: ["mouse speed acceleration natural scrolling touchpad tap left handed|input|input",
         "resolution refresh rate monitor screen layout|display|display", "wifi wireless network ethernet interface|network|network",
         "bluetooth devices blueman|bluetooth|bluetooth", "audio volume sound speaker microphone pavucontrol|audio|audio",
-        "theme colors|appearance|themes", "clock time date format polybar|appearance|clock", "cursor pointer size|appearance|cursor",
-        "icon theme|appearance|icons", "wallpaper background gtk|appearance|appearance", "polybar bar widgets|appearance|bar",
+        "theme colors|appearance|themes", "clock time date format bar|appearance|clock", "cursor pointer size|appearance|cursor",
+        "icon theme|appearance|icons", "wallpaper background gtk|appearance|appearance", "bar widgets|appearance|bar",
         "sleep timer suspend|power|sleep", "screen off dpms|power|screen", "auto lock|power|lock", "default apps browser|defaults|defaults",
         "keyboard shortcuts keybindings|keys|keys", "health dependencies|health|health", "system info kernel|info|info",
-        "restart picom dunst clipboard launcher|actions|actions"]
+        "restart picom notifications clipboard launcher|actions|actions"]
     function search(text) {
         query = text.toLowerCase().trim()
         if (!query) { open(section); return }
@@ -99,13 +99,16 @@ FloatingWindow {
         else Qt.quit()
     }
 
-    Component.onCompleted: load()
+    Component.onCompleted: {
+        const p = Quickshell.env("DWM_CC_PAGE")
+        if (p && sections.some(x => x[0] === p)) { section = p; open(p) } else load()
+    }
     onClosed: Qt.quit()
 
     Timer { id: revertTimer; interval: 18200; onTriggered: if (win.section === "display") win.load() }
     FileView {
         id: colors
-        path: Quickshell.env("HOME") + "/.config/polybar/themes/minimal/colors.ini"
+        path: Quickshell.env("HOME") + "/.config/dwm-tudor/colors.ini"
         watchChanges: true
         onFileChanged: reload()
         onLoaded: win.applyTheme(text())
@@ -144,9 +147,9 @@ FloatingWindow {
         Column {
             x: 32; y: 14
             spacing: 2
-            Text { text: "DESKTOP CONFIGURATION"; color: win.accent; font.family: win.uiFont; font.pixelSize: 11; font.letterSpacing: 2 }
-            Text { text: "Control Center"; color: win.fg; font.family: win.uiFont; font.pixelSize: 28 }
-            Text { text: win.distro + "  /  dwm desktop settings"; color: win.dim; font.family: win.uiFont; font.pixelSize: 13 }
+            Text { text: "DESKTOP CONFIGURATION"; color: win.accent; font.family: win.uiFont; font.pixelSize: 13; font.letterSpacing: 2 }
+            Text { text: "Control Center"; color: win.fg; font.family: win.uiFont; font.pixelSize: 30 }
+            Text { text: win.distro + "  /  dwm desktop settings"; color: win.dim; font.family: win.uiFont; font.pixelSize: 15 }
         }
 
         Rectangle {
@@ -216,7 +219,7 @@ FloatingWindow {
                 TextInput {
                     id: searchBox
                     anchors.fill: parent; anchors.margins: 9; clip: true
-                    color: win.fg; font.family: win.uiFont; font.pixelSize: 13
+                    color: win.fg; font.family: win.uiFont; font.pixelSize: 15
                     onTextChanged: win.search(text)
                     Text { visible: !parent.text; text: "Search settings"; color: win.dim; font: parent.font }
                 }
@@ -226,16 +229,16 @@ FloatingWindow {
                 delegate: Rectangle {
                     required property var modelData
                     readonly property bool active: win.section === modelData[0]
-                    width: side.width; height: 44; radius: 6
+                    width: side.width; height: 50; radius: 6
                     Rectangle { visible: parent.active; width: 3; height: 26; y: 9; color: win.accent }
-                    Text { x: 12; y: 25; text: parent.modelData[2]; color: win.dim; font.family: win.uiFont; font.pixelSize: 10 }
+                    Text { x: 12; y: 29; text: parent.modelData[2]; color: win.dim; font.family: win.uiFont; font.pixelSize: 12 }
                     color: active || tabMouse.containsMouse ? win.panel : "transparent"
                     Text { font.family: win.uiFont;
                         y: 6
                         x: 12
                         text: parent.modelData[1]
                         color: parent.active ? win.accent : win.fg
-                        font.pixelSize: 14
+                        font.pixelSize: 16
                     }
                     MouseArea {
                         id: tabMouse
@@ -252,7 +255,7 @@ FloatingWindow {
         Text { font.family: win.uiFont;
             x: 236; y: 22
             color: win.fg
-            font.pixelSize: 18
+            font.pixelSize: 20
             text: win.page === "fix" ? "Fix" : win.page === "themes" ? "Select Theme" : win.page === "bar" ? "Bar Widgets" : win.page === "clock" ? "Clock Format" : win.page === "cursor" ? "Cursor" : win.page === "icons" ? "Icon Theme" : win.page === "sleep" ? "Sleep Timer" : win.page === "screen" ? "Turn Screen Off" : win.page === "lock" ? "Auto Lock" : win.sections.find(s => s[0] === win.section)[1]
         }
         Text { font.family: win.uiFont;
@@ -261,7 +264,7 @@ FloatingWindow {
             y: 24
             text: "Back"
             color: win.accent
-            font.pixelSize: 14
+            font.pixelSize: 16
             MouseArea { anchors.fill: parent; anchors.margins: -10; onClicked: win.back() }
         }
         Text { font.family: win.uiFont;
@@ -279,14 +282,15 @@ FloatingWindow {
             width: parent.width - 244
             height: parent.height - 72
             clip: true
-            spacing: 6
+            spacing: 8
             model: win.rows
             delegate: Rectangle {
                 id: item
                 required property var modelData
-                readonly property bool clickable: modelData[0] !== "-"
+                readonly property bool clickable: modelData[0] !== "-" && modelData[3] !== "header"
                 readonly property string mark: modelData[3] || ""
-                width: ListView.view.width; height: modelData[6] ? 190 : 44; radius: 6
+                readonly property bool header: mark === "header"
+                width: ListView.view.width; height: modelData[6] ? 190 : header ? 40 : 54; radius: 6
                 // monitor layout preview, drawn to scale
                 Item {
                     id: preview
@@ -305,7 +309,7 @@ FloatingWindow {
                     }
                 }
                 color: clickable && mouse.containsMouse ? win.panel : "transparent"
-                border.width: 1
+                border.width: header ? 0 : 1
                 border.color: mark === "on" ? win.accent : win.panel
                 Text { font.family: win.uiFont;
                     anchors.verticalCenter: parent.verticalCenter
@@ -313,9 +317,11 @@ FloatingWindow {
                     width: parent.width * (item.modelData[5] ? 0.47 : 0.55)
                     elide: Text.ElideRight
                     textFormat: Text.PlainText
-                    text: item.modelData[1]
-                    color: item.mark === "bad" ? win.urgent : win.fg
-                    font.pixelSize: 14
+                    text: item.header ? item.modelData[1].toUpperCase() : item.modelData[1]
+                    color: item.mark === "bad" ? win.urgent : item.header ? win.accent : win.fg
+                    font.pixelSize: item.header ? 13 : 16
+                    font.letterSpacing: item.header ? 2 : 0
+                    anchors.verticalCenterOffset: item.header ? 6 : 0
                 }
                 Text { font.family: win.uiFont;
                     anchors.verticalCenter: parent.verticalCenter
@@ -326,7 +332,7 @@ FloatingWindow {
                     textFormat: Text.PlainText
                     text: item.modelData[2]
                     color: item.mark === "on" ? win.accent : win.dim
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
                 Row {
                     x: parent.width * 0.55
