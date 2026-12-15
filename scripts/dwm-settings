@@ -110,13 +110,20 @@ def page(name):
         # Keep hardware/interfaces visually separate from the Wi-Fi access-point list.
         heading("Network adapters")
         adapters = out("nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device").splitlines()
-        if adapters:
-            for line in adapters:
-                dev, kind, state, con = (re.split(r"(?<!\\):", line) + [""] * 4)[:4]
+        visible_adapters = []
+        for line in adapters:
+            dev, kind, state, con = (re.split(r"(?<!\\):", line) + [""] * 4)[:4]
+            # The loopback interface is an internal software interface, not a
+            # user-selectable network adapter; keep it out of this overview.
+            if dev == "lo" or kind.lower() == "loopback":
+                continue
+            visible_adapters.append((dev, kind, state, con))
+        if visible_adapters:
+            for dev, kind, state, con in visible_adapters:
                 detail = " · ".join(part for part in (state.replace("-", " "), con) if part)
                 row("-", f"{dev}  ({kind})", detail or "No active connection", state == "connected")
         else:
-            row("-", "No network adapters found", "NetworkManager is unavailable or has no devices")
+            row("-", "No external network adapters found", "Loopback is hidden; check NetworkManager or your hardware")
 
         heading("Wi-Fi")
         wifi_on = "enabled" in out("nmcli", "radio", "wifi").lower()
@@ -205,11 +212,15 @@ def page(name):
         for i, f in enumerate(CLOCKS):
             row(f"set:clock:{i}", time.strftime(f), f, s.get("clock") == f)
     elif name in ("cursor", "icons"):
+        if name == "cursor":
+            heading("Cursor themes")
         for t in themes(name):
             row(f"set:{name}:{t}", t, "", s.get(name) == t)
         if name == "cursor":
+            heading("Pointer size")
+            selected_size = int(s.get("csize", 24))
             for z in (16, 24, 32, 48):
-                row(f"set:csize:{z}", f"Size {z}", "", s.get("csize") == z)
+                row(f"set:csize:{z}", f"Size {z}", "", z == selected_size)
 
 def do(ident):
     kind, _, rest = ident.partition(":")

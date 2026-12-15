@@ -355,8 +355,13 @@ health_page() {
     _path "$ROFI_DIR"
     _path "$BG_DIR"
 
-    row - "$DISTRO_NAME" "$pass/$((pass + fail)) checks passed"
-    for l in ${failed_lines[@]+"${failed_lines[@]}"}; do row page:fix "$l" "Click to fix" bad; done
+    # First row carries machine-readable totals for the richer QML overview.
+    row health:summary "$DISTRO_NAME" "$pass/$((pass + fail)) checks passed" summary
+    if [ "$fail" -gt 0 ]; then
+        row - "Needs attention" "$fail check(s)" header
+        for l in ${failed_lines[@]+"${failed_lines[@]}"}; do row page:fix "$l" "Open suggested fixes" bad; done
+    fi
+    row - "Healthy checks" "$pass passed" header
     for l in ${passed_lines[@]+"${passed_lines[@]}"}; do row - "$l" "OK"; done
 }
 
