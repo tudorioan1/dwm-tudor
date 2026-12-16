@@ -67,29 +67,29 @@ def read_colors():
 
 def css(c):
     return f"""
-* {{ font-family: "{FONT}", "Inter", sans-serif; font-size: 12px; color: {c['fg']}; }}
+* {{ font-family: "{FONT}", "Inter", sans-serif; font-size: 13px; color: {c['fg']}; }}
 window, .root {{ background: {c['bg']}; }}
 box, eventbox, stack, viewport, flowbox, flowboxchild, scrolledwindow {{ background: transparent; }}
 .header {{ border-bottom: 1px solid {c['bg-alt']}; }}
 .bar {{ background: {c['blue']}; min-width: 4px; border-radius: 2px; }}
-.kicker {{ color: {c['blue']}; font-size: 10px; letter-spacing: 1.3px; }}
-.title {{ font-size: 21px; }}  .dim {{ color: {c['fg-alt']}; }}  .accent {{ color: {c['blue']}; }}  .bad {{ color: {c['red']}; }}
+.kicker {{ color: {c['blue']}; font-size: 11px; letter-spacing: 1.3px; }}
+.title {{ font-size: 23px; }}  .dim {{ color: {c['fg-alt']}; }}  .accent {{ color: {c['blue']}; }}  .bad {{ color: {c['red']}; }}
 .sidebar {{ border-right: 1px solid {c['bg-alt']}; }}
-entry {{ background: transparent; border: 1px solid {c['bg-alt']}; border-radius: 6px; padding: 6px 8px; }}
+entry {{ background: transparent; border: 1px solid {c['bg-alt']}; border-radius: 6px; padding: 7px 9px; }}
 entry:focus {{ border-color: {c['blue']}; }}
-.navrow {{ border-radius: 6px; padding: 5px 9px; }}  .navrow:hover, .navrow.active {{ background: {c['bg-alt']}; }}
+.navrow {{ border-radius: 6px; padding: 6px 10px; }}  .navrow:hover, .navrow.active {{ background: {c['bg-alt']}; }}
 .navrow.active .navtitle {{ color: {c['blue']}; }}
-.item {{ border: 1px solid {c['bg-alt']}; border-radius: 6px; padding: 9px 11px; }}
+.item {{ border: 1px solid {c['bg-alt']}; border-radius: 6px; padding: 11px 13px; }}
 eventbox.click:hover .item {{ background: {c['bg-alt']}; }}  .item.on {{ border-color: {c['blue']}; }}
-.section {{ color: {c['blue']}; font-size: 11px; letter-spacing: 1.5px; padding: 10px 4px 0 4px; }}
-button {{ background: {c['bg-alt']}; border: none; border-radius: 6px; padding: 3px 9px; box-shadow: none; text-shadow: none; }}
+.section {{ color: {c['blue']}; font-size: 12px; letter-spacing: 1.5px; padding: 10px 4px 0 4px; }}
+button {{ background: {c['bg-alt']}; border: none; border-radius: 6px; padding: 4px 10px; box-shadow: none; text-shadow: none; }}
 button:hover {{ background: {c['fg-alt']}; }}
-button.flat-close {{ background: transparent; border: none; border-radius: 6px; font-size: 15px; padding: 0; min-width: 26px; min-height: 26px; color: {c['fg-alt']}; box-shadow: none; }}
+button.flat-close {{ background: transparent; border: none; border-radius: 6px; font-size: 16px; padding: 0; min-width: 29px; min-height: 29px; color: {c['fg-alt']}; box-shadow: none; }}
 button.flat-close:hover {{ background: {c['bg-alt']}; color: {c['fg']}; }}
 .chip {{ background: {c['bg']}; border: 1px solid {c['fg-alt']}; border-radius: 6px; padding: 6px 10px; }}
 .chip.on {{ background: {c['blue']}; border-color: {c['blue']}; color: {c['bg']}; }}  .chip.on label {{ color: {c['bg']}; }}
-.card {{ border: 1px solid {c['bg-alt']}; border-radius: 8px; padding: 10px; }}
-.stat {{ font-size: 20px; }}  .pill {{ border: 1px solid {c['blue']}; border-radius: 17px; padding: 5px 11px; font-size: 10px; letter-spacing: 1px; }}
+.card {{ border: 1px solid {c['bg-alt']}; border-radius: 8px; padding: 12px; }}
+.stat {{ font-size: 22px; }}  .pill {{ border: 1px solid {c['blue']}; border-radius: 17px; padding: 6px 12px; font-size: 11px; letter-spacing: 1px; }}
 .pill.bad {{ border-color: {c['red']}; }}
 scrolledwindow {{ background: transparent; }}  scrollbar slider {{ background: {c['fg-alt']}; border-radius: 3px; min-width: 6px; }}
 scrollbar, scrollbar trough {{ background: transparent; border: none; }}
@@ -141,7 +141,7 @@ class Swatch(Gtk.DrawingArea):
 class Layout(Gtk.DrawingArea):
     """Monitor arrangement drawn to scale (row column 7: name,x,y,w,h;...)."""
     def __init__(self, spec, ctl):
-        super().__init__(); self.boxes = [b.split(",") for b in spec.split(";") if b]; self.ctl = ctl; self.set_size_request(-1, 190)
+        super().__init__(); self.boxes = [b.split(",") for b in spec.split(";") if b]; self.ctl = ctl; self.set_size_request(-1, 205)
     def do_draw(self, cr):
         W, H = self.get_allocated_width() - 24, self.get_allocated_height() - 24
         right = max([int(b[1]) + int(b[3]) for b in self.boxes] + [1]); bottom = max([int(b[2]) + int(b[4]) for b in self.boxes] + [1])
@@ -167,7 +167,7 @@ class ControlCenter(Gtk.Window):
         except (OSError, TypeError): pass
         # Compact utility panels.  DWM centers floating clients; keep GTK's
         # fallback placement centered as well when running under another WM.
-        w, h = (640, 480) if only else (760, 560)
+        w, h = (700, 520) if only else (820, 610)
         self.set_default_size(w, h); self.set_position(Gtk.WindowPosition.CENTER)
         self.connect("destroy", Gtk.main_quit); self.connect("key-press-event", self.on_key)
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); root.get_style_context().add_class("root"); self.add(root)
@@ -178,12 +178,12 @@ class ControlCenter(Gtk.Window):
         top = Gtk.Box(spacing=8); top.set_border_width(0); right.pack_start(top, False, False, 0)
         self.heading_text = label(""); top.pack_start(self.heading_text, True, True, 0)
         self.back = Gtk.Button(label="Back"); self.back.connect("clicked", lambda b: self.go_back()); top.pack_end(self.back, False, False, 0)
-        top.set_margin_top(12); top.set_margin_start(16); top.set_margin_end(16)
+        top.set_margin_top(13); top.set_margin_start(18); top.set_margin_end(18)
         self.stack = Gtk.Stack(); right.pack_start(self.stack, True, True, 0)
-        self.rows_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.rows_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         for name, widget in (("rows", self.rows_box), ("wallpaper", self.build_wallpaper())):
             sw = Gtk.ScrolledWindow(); sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-            sw.add(widget); widget.set_margin_start(16); widget.set_margin_end(16); widget.set_margin_bottom(16); self.stack.add_named(sw, name)
+            sw.add(widget); widget.set_margin_start(18); widget.set_margin_end(18); widget.set_margin_bottom(18); self.stack.add_named(sw, name)
         self.show_all()
         first = only or page
         if first == "wallpaper": self.section = "appearance"; self.select_nav(); self.open("wallpaper")
@@ -197,9 +197,9 @@ class ControlCenter(Gtk.Window):
 
     def build_header(self):
         box = Gtk.Box(); box.get_style_context().add_class("header")
-        bar = Gtk.Box(); bar.get_style_context().add_class("bar"); bar.set_margin_start(14); bar.set_margin_top(12); bar.set_margin_bottom(12)
+        bar = Gtk.Box(); bar.get_style_context().add_class("bar"); bar.set_margin_start(15); bar.set_margin_top(13); bar.set_margin_bottom(13)
         box.pack_start(bar, False, False, 0)
-        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); col.set_margin_start(12); col.set_margin_top(9); col.set_margin_bottom(9)
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); col.set_margin_start(13); col.set_margin_top(10); col.set_margin_bottom(10)
         title = "WALLPAPER PICKER" if self.only else "DESKTOP CONFIGURATION"
         col.pack_start(label(title, "kicker"), False, False, 0)
         col.pack_start(label("Wallpaper" if self.only else "Control Center", "title"), False, False, 0)
@@ -217,15 +217,14 @@ class ControlCenter(Gtk.Window):
         return box
 
     def build_sidebar(self):
-        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); side.get_style_context().add_class("sidebar"); side.set_size_request(210, -1)
-        side.set_border_width(14)
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3); side.get_style_context().add_class("sidebar"); side.set_size_request(226, -1)
+        side.set_border_width(15)
         self.search_entry = Gtk.SearchEntry(placeholder_text="Search settings   Ctrl+K"); self.search_entry.connect("search-changed", self.on_search)
         self.search_entry.connect("activate", lambda e: self.rows and self.activate(self.rows[0][0]) if self.page == "search" else None)
         side.pack_start(self.search_entry, False, False, 6); self.nav = {}
         for sid, name, sub in SECTIONS:
             ev = Gtk.EventBox(); ev.get_style_context().add_class("navrow")
             b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); b.pack_start(label(name, "navtitle"), False, False, 0); b.pack_start(label(sub, "dim"), False, False, 0)
-            for child in b.get_children()[1:]: child.set_markup(f'<span size="small">{GLib.markup_escape_text(sub)}</span>')
             ev.add(b); ev.connect("button-press-event", lambda w, e, s=sid: self.nav_click(s)); side.pack_start(ev, False, False, 0); self.nav[sid] = ev
         self.select_nav()
         return side
@@ -403,9 +402,9 @@ class ControlCenter(Gtk.Window):
         cache = f"{HOME}/.cache/dwm-tudor/thumbs"; os.makedirs(cache, exist_ok=True); gen = self.gen = self.gen + 1
         for name in files:
             path = f"{self.wall_dir}/{name}"
-            ev = Gtk.EventBox(); ev.get_style_context().add_class("wall"); ev.set_size_request(132, -1)
+            ev = Gtk.EventBox(); ev.get_style_context().add_class("wall"); ev.set_size_request(142, -1)
             vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            img = Gtk.Image(); img.set_size_request(124, 74)
+            img = Gtk.Image(); img.set_size_request(134, 80)
             vb.pack_start(img, False, False, 0); vb.pack_start(label(name, "dim", 0.5, True), False, False, 0)
             ev.add(vb); ev.connect("button-press-event", lambda w, e, p=path, x=ev: self.set_wallpaper(p, x)); ev._path = path
             if path == self.wall_current: ev.get_style_context().add_class("on")
@@ -418,10 +417,10 @@ class ControlCenter(Gtk.Window):
             if gen != self.gen: return
             path = f"{self.wall_dir}/{name}"
             try:
-                key = hashlib.md5(f"{path}{os.path.getmtime(path)}:124x74".encode()).hexdigest(); cp = f"{cache}/{key}.png"
+                key = hashlib.md5(f"{path}{os.path.getmtime(path)}:134x80".encode()).hexdigest(); cp = f"{cache}/{key}.png"
                 if os.path.exists(cp): pb = GdkPixbuf.Pixbuf.new_from_file(cp)
                 else:
-                    pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 124, 74, True)
+                    pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 134, 80, True)
                     pb.savev(cp, "png", [], [])
             except (GLib.Error, OSError): continue
             GLib.idle_add(self.put_thumb, gen, idx, pb)
