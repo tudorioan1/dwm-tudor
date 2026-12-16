@@ -1,13 +1,5 @@
 #!/usr/bin/env bash
 
-# Opened without arguments (hotkey, polybar, Control Center): use the Quickshell power menu.
-# The rofi menu below stays as the fallback when quickshell is not installed.
-qsdir="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/powermenu"
-if [ $# -eq 0 ] && [ -z "${ROFI_RETV-}" ] && command -v quickshell >/dev/null 2>&1 && [ -f "$qsdir/shell.qml" ]; then
-    pkill -u "$(id -u)" -f "^[^ ]*quickshell .*quickshell/powermenu" && exit 0
-    exec quickshell -p "$qsdir"
-fi
-
 # This script defines just a mode for rofi instead of being a self-contained
 # executable that launches rofi by itself. This makes it more flexible than
 # running rofi inside this script as now the user can call rofi as one pleases.
