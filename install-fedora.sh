@@ -118,6 +118,7 @@ if install_packages rofi picom dunst feh flameshot copyq papirus-icon-theme pami
     xprop thunar gvfs tumbler thunar-archive-plugin xdg-user-dirs xdg-utils \
     xdg-desktop-portal-gtk pipewire pavucontrol gnome-keyring NetworkManager network-manager-applet \
     libnotify rsync xdotool setxkbmap
+install_packages python3-gobject gtk3 || warn "Control Center needs GTK 3 and python-gobject."
     install_packages xinput bluez blueman pavucontrol || warn "Some Control Center packages are missing."
 then
     ok "Runtime dependencies installed."
@@ -152,10 +153,6 @@ build_xprintidle() {
     return 1
 }
 build_xprintidle || FAILED_PKGS+=("xprintidle (source build)")
-
-# quickshell (wallpaper picker): official repos first (Rawhide / newer releases), then the
-# COPR that upstream recommends for Fedora. Qt QML modules come with qt6-qtdeclarative.
-try_install quickshell || install_from_copr errornointernet/quickshell quickshell || true
 
 # Fedora's dex-autostart package ships the binary as `dex-autostart`,
 # not `dex` (Arch's `dex` package ships `dex`). Anything in this repo's

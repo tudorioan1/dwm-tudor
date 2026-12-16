@@ -163,6 +163,7 @@ if install_packages rofi picom dunst feh flameshot copyq papirus-icon-theme dex 
     xprop gvfs tumbler thunar-plugin-archive xdg-user-dirs xdg-utils \
     xdg-desktop-portal-gtk pipewire pavucontrol gnome-keyring NetworkManager NetworkManager-applet \
     libnotify-tools rsync xdotool setxkbmap
+install_packages python3-gobject python3-gobject-Gdk typelib-1_0-Gtk-3_0 typelib-1_0-GdkPixbuf-2_0 || warn "Control Center needs GTK 3 and python-gobject."
     install_packages xinput bluez blueman pavucontrol || warn "Some Control Center packages are missing."
 then
     ok "Runtime dependencies installed."
@@ -200,13 +201,6 @@ build_xprintidle || FAILED_PKGS+=("xprintidle (source build)")
 
 # File manager: the package is called Thunar on openSUSE
 install_any Thunar thunar || true
-
-# quickshell (wallpaper picker): official repos first, then the Open Build Service repository
-# that ships it for Tumbleweed/Slowroll (asks first). The QML modules it imports come from
-# qt6-declarative-imports.
-case "${ID:-}" in opensuse-slowroll) OBS_DIST="openSUSE_Slowroll" ;; *) OBS_DIST="openSUSE_Tumbleweed" ;; esac
-install_packages qt6-declarative-imports || true
-try_install quickshell || install_from_obs "https://download.opensuse.org/repositories/home:AvengeMedia:danklinux/$OBS_DIST/home:AvengeMedia:danklinux.repo" quickshell || true
 
 # nwg-look (GTK settings app): not in every openSUSE repo
 if ! try_install nwg-look; then

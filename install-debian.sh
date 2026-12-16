@@ -119,6 +119,7 @@ if install_packages rofi picom dunst feh flameshot copyq dex papirus-icon-theme 
     thunar gvfs tumbler thunar-archive-plugin xdg-user-dirs xdg-utils \
     xdg-desktop-portal-gtk pipewire pavucontrol gnome-keyring network-manager network-manager-gnome \
     libnotify-bin rsync xdotool x11-xkb-utils
+install_packages python3-gi gir1.2-gtk-3.0 gir1.2-gdkpixbuf-2.0 || warn "Control Center needs GTK 3 and python-gobject."
     install_packages xinput bluez blueman pavucontrol || warn "Some Control Center packages are missing."
 then
     ok "Runtime dependencies installed."
@@ -153,73 +154,6 @@ build_xprintidle() {
     return 1
 }
 build_xprintidle || FAILED_PKGS+=("xprintidle (source build)")
-
-# ── Quickshell (wallpaper picker) ────────────────────────
-# config/quickshell/wallpaper-picker is a Quickshell QML app. Debian splits the Qt QML
-# modules it imports into separate packages (QtQuick, QtQuick.Controls, QtQuick.Effects,
-# Qt.labs.folderlistmodel) and quickshell also needs QtQml.Models + the Qt6 declarative
-# dev files - without them the picker silently fails to start.
-info "Installing Qt QML modules for Quickshell..."
-install_packages qt6-declarative-dev \
-    qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-effects \
-    qml6-module-qtqml-models qml6-module-qt-labs-folderlistmodel \
-    || warn "Some Qt QML packages failed to install - the wallpaper picker may not start."
-
-# quickshell is not in Debian 13 (trixie) main, but it IS in the official trixie-backports
-# repository (signed by the Debian archive key - no third-party key needed). Debian 14 /
-# sid and Ubuntu 26.10+ have it in the normal archive.
-install_quickshell() {
-    if command -v quickshell &>/dev/null; then
-        ok "quickshell already installed."
-        return 0
-    fi
-
-    # 1) Already visible to apt (Debian 14/forky, sid, Ubuntu 26.10+)?
-    if apt-cache policy quickshell 2>/dev/null | grep -q 'Candidate: [^(]'; then
-        if apt_get install -y quickshell; then ok "quickshell installed."; return 0; fi
-        FAILED_PKGS+=("quickshell")
-        return 1
-    fi
-
-    # 2) Debian 13 (trixie, or a derivative based on it): enable trixie-backports
-    local codename="${DEBIAN_CODENAME:-${VERSION_CODENAME:-}}"
-    if [ "$codename" = "trixie" ] && { [ "${ID:-}" = "debian" ] || [ -n "${DEBIAN_CODENAME:-}" ]; }; then
-        if ! grep -rqsE '^[^#]*trixie-backports' /etc/apt/sources.list /etc/apt/sources.list.d/; then
-            info "Enabling the official Debian backports repository (trixie-backports)..."
-            sudo tee /etc/apt/sources.list.d/debian-backports.sources >/dev/null <<'EOF'
-Types: deb
-URIs: http://deb.debian.org/debian
-Suites: trixie-backports
-Components: main
-Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
-EOF
-            apt_get update -qq || warn "apt update failed after adding trixie-backports."
-        fi
-        # backports are NotAutomatic: they must be requested explicitly with -t
-        if apt_get install -y -t trixie-backports quickshell; then
-            ok "quickshell installed from trixie-backports."
-            return 0
-        fi
-        warn "Could not install quickshell from trixie-backports."
-        FAILED_PKGS+=("quickshell")
-        return 1
-    fi
-
-    # 3) Nothing suitable
-    warn "quickshell is not packaged for $DISTRO_NAME - wallpaper picker disabled."
-    case "${ID:-} ${ID_LIKE:-}" in
-        *ubuntu*) warn "Ubuntu < 26.10: third-party PPA with 'quickshell-git': sudo add-apt-repository ppa:avengemedia/danklinux && sudo apt install quickshell-git" ;;
-        *)
-            if [ "$codename" = "bookworm" ]; then
-                warn "Debian 12 ships a Qt too old for Quickshell - Debian 13+ is required."
-            fi
-            warn "Install instructions: https://quickshell.org/docs/guide/install-setup"
-            ;;
-    esac
-    FAILED_PKGS+=("quickshell")
-    return 1
-}
-install_quickshell || true   # failure is already reported and recorded in FAILED_PKGS
 
 # nwg-look isn't packaged for Debian/Ubuntu — no clean apt/PPA equivalent
 install_packages nwg-look 2>/dev/null \

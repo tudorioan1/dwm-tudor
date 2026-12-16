@@ -43,10 +43,11 @@ ok "Build dependencies installed."
 
 # ── Runtime dependencies ─────────────────────────────────
 info "Installing runtime dependencies..."
-install_packages rofi picom dunst feh quickshell papirus-icon-theme flameshot copyq pamixer dex mate-polkit alsa-utils git unzip xclip \
+install_packages rofi picom dunst feh papirus-icon-theme flameshot copyq pamixer dex mate-polkit alsa-utils git unzip xclip \
     xorg-xprop xdotool xorg-setxkbmap thunar gvfs tumbler thunar-archive-plugin nwg-look xdg-user-dirs xdg-utils \
     xdg-desktop-portal-gtk pipewire pavucontrol gnome-keyring networkmanager network-manager-applet \
     libnotify rsync xprintidle
+install_packages python-gobject gtk3 || warn "Control Center needs GTK 3 and python-gobject."
     install_packages xorg-xinput bluez bluez-utils blueman pavucontrol || warn "Some Control Center packages are missing."
 ok "Runtime dependencies installed."
 
