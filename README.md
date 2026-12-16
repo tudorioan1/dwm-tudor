@@ -39,10 +39,11 @@ A minimalist and fast desktop experience built for keyboard-driven work. It incl
 - **Noborder** — auto-remove borders when only one window is visible
 - **Multi-monitor** — Xinerama support with per-monitor Polybar bars
 - **Live theming** — 15 themes that restyle dwm, Polybar, rofi and the terminal at once
-- **Control Center** — quickshell-based menu (<kbd>SUPER</kbd> + <kbd>F1</kbd>) for themes, system health and quick actions
+- **Control Center** — compact GTK 3 settings panel (<kbd>SUPER</kbd> + <kbd>F1</kbd>) for themes, system health and quick actions
 - **Lock screen** — `dwm-lock` shows a random wallpaper from `~/Pictures/backgrounds` (scaled to the monitor's resolution) with a clock and a password box (your normal login password).
 - **Auto sleep** — the computer suspends after 15 minutes without input by default; change it (or turn it off) in the Control Center → *Sleep Timer*. Fullscreen windows never trigger it
-- **Wallpaper picker** — Quickshell grid opened from Polybar; it follows the colors of the active theme (black if none is found)
+- **Wallpaper picker** — compact GTK 3 grid opened from Polybar, with thumbnail previews and active-theme colors
+- **Power menu** — lightweight Rofi menu for lock, suspend, log out, reboot and shutdown, with confirmation for disruptive actions
 - **Window animations** — using picom, less than 120 MB of RAM used in the background
 
 ## Installation
@@ -69,7 +70,6 @@ git clone https://github.com/tudorioan1/dwm-tudor && cd dwm-tudor && chmod +x ./
 
 - **Fonts:** JetBrainsMono Nerd Font and MesloLGS Nerd Font Mono (packages `ttf-jetbrains-mono-nerd` and `ttf-meslo-nerd` on Arch, upstream Nerd Fonts download on Fedora/Debian).
 - **Icons:** the **Papirus** icon theme (`papirus-icon-theme`), already used by rofi and dunst.
-- **Quickshell** (used by the wallpaper picker, the control center and the powermenu). On **Debian 13** the installer enables the official `trixie-backports` repository (it adds `/etc/apt/sources.list.d/debian-backports.sources`) and installs `quickshell` from it, together with the Qt QML modules it needs. Debian 12 is too old for Quickshell, and on Ubuntu older than 26.10 it has to be installed manually (the installer prints the PPA command).
 - `dwm-session` is installed by `make install`; no manual copy step is needed.
 
 ### Optional settings (asked at the end of the installer)
@@ -190,7 +190,6 @@ If you want to change the wallpaper, do it from clicking the little image icon o
 
 ### Known limitations
 
-- The Quickshell wallpaper picker needs Debian 13 or newer (Debian 12 is not supported); on Ubuntu older than 26.10 install Quickshell manually.
 - X11 only.
 
 ## Credits & License
