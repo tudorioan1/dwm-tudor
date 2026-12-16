@@ -1,0 +1,448 @@
+#!/usr/bin/env python3
+"""dwm-tudor Control Center and wallpaper picker (GTK 3).
+
+The pages come from `dwm-controlcenter page NAME` and the actions are run with
+`dwm-controlcenter do ID`: rows are  id <TAB> label <TAB> detail <TAB> state <TAB> swatches <TAB> buttons <TAB> layout.
+Colours are read from the shell colour file, so the window follows the active dwm theme.
+"""
+import gi, hashlib, os, re, subprocess, sys, threading
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango
+
+HOME = os.path.expanduser("~")
+CFG = os.environ.get("XDG_CONFIG_HOME") or f"{HOME}/.config"
+COLORS = f"{CFG}/polybar/themes/minimal/colors.ini"
+FONT = "Inter Nerd Font Propo"
+SECTIONS = [("health", "System Health", "Checks and fixes"), ("actions", "Quick Actions", "Launchers and restarts"),
+            ("display", "Displays", "Resolution and layout"), ("input", "Input", "Mouse and touchpad"),
+            ("network", "Network", "Interfaces and Wi-Fi"), ("bluetooth", "Bluetooth", "Adapters and devices"),
+            ("audio", "Audio", "Outputs, inputs, volume"), ("power", "Power", "Sleep, lock, screen"),
+            ("appearance", "Appearance", "Theme, clock, cursor"), ("defaults", "Default Apps", "mimeapps.list"),
+            ("keys", "Keybindings", "Shortcuts"), ("info", "System Info", "About this machine")]
+TITLES = {"themes": "Select Theme", "bar": "Bar Widgets", "clock": "Clock Format", "cursor": "Cursor", "icons": "Icon Theme",
+          "sleep": "Sleep Timer", "screen": "Turn Screen Off", "lock": "Auto Lock", "fix": "Fix", "wallpaper": "Wallpaper Picker",
+          "search": "Search results"}
+QUIT_AFTER = {"installer", "checkdeps", "network", "gtk", "folder", "polycfg", "powermenu", "apps", "windows"}
+SEARCH_INDEX = [
+    ('System Health', 'Dependency checks, services and fixes', 'health status check checks dependencies packages services missing errors diagnostics repair fix', 'health', 'health'),
+    ('Wi-Fi & Networks', 'Adapters, wireless networks and saved connections', 'wifi wi-fi wireless network networks internet ethernet adapter connection loopback', 'network', 'network'),
+    ('Bluetooth devices', 'Power, pairing, trusted and connected devices', 'bluetooth bt devices pair pairing connect disconnect scan discover headphones mouse keyboard blueman', 'bluetooth', 'bluetooth'),
+    ('Audio devices', 'Speakers, microphones, volume and mute', 'audio sound speaker speakers output input microphone mic volume mute pulse pipewire', 'audio', 'audio'),
+    ('Display layout', 'Monitors, resolution, refresh rate and position', 'display monitor monitors screen resolution refresh rate hz layout arrangement xrandr', 'display', 'display'),
+    ('Mouse & touchpad', 'Pointer speed, acceleration, tapping and scrolling', 'mouse touchpad trackpad pointer speed acceleration natural scrolling tap click left handed', 'input', 'input'),
+    ('Cursor theme and size', 'Change pointer appearance and scale', 'cursor cursors pointer theme themes size scale small large', 'appearance', 'cursor'),
+    ('Icon theme', 'Choose the desktop icon set', 'icon icons theme appearance folder icons', 'appearance', 'icons'),
+    ('Desktop theme', 'Switch the global color theme', 'theme themes colors colours dark light palette accent appearance', 'appearance', 'themes'),
+    ('Wallpaper picker', 'Browse and apply background images', 'wallpaper background backdrop image pictures photo desktop appearance', 'appearance', 'wallpaper'),
+    ('Clock format', 'Change the Polybar clock and date format', 'clock time date format polybar seconds 12 24 hour', 'appearance', 'clock'),
+    ('Bar widgets', 'Show or hide desktop bar modules', 'bar polybar widgets modules cpu memory volume keyboard seconds appearance', 'appearance', 'bar'),
+    ('Sleep timer', 'Set automatic suspend after inactivity', 'sleep suspend auto idle inactivity timer minutes power', 'power', 'sleep'),
+    ('Screen timeout', 'Turn the display off after inactivity', 'screen display off dpms monitor timeout power', 'power', 'screen'),
+    ('Auto lock', 'Set when the session locks', 'lock locker screen security timeout inactivity power', 'power', 'lock'),
+    ('Power profile', 'Choose power-saver, balanced or performance', 'power profile battery saver balanced performance efficiency', 'power', 'power'),
+    ('Default applications', 'Choose browser and file handler defaults', 'default apps application browser file mime mimeapps', 'defaults', 'defaults'),
+    ('Keyboard shortcuts', 'Browse desktop keybindings', 'keyboard keys shortcut shortcuts keybindings hotkeys bindings', 'keys', 'keys'),
+    ('System information', 'Kernel, uptime, host and desktop details', 'system info information about kernel uptime hostname terminal compositor distro', 'info', 'info'),
+    ('Applications launcher', 'Open the application launcher', 'apps application launcher rofi start programs', 'actions', 'actions'),
+    ('Restart desktop services', 'Restart Polybar, Picom or notifications', 'restart reload picom compositor dunst notifications polybar bar clipboard service', 'actions', 'actions'),
+]
+
+
+def run(*args):
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=120).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+def read_colors():
+    c = {"bg": "#2e3440", "bg-alt": "#3b4252", "fg": "#d8dee9", "fg-alt": "#8894ab", "blue": "#81a1c1", "red": "#bf616a"}
+    try:
+        for line in open(COLORS):
+            m = re.match(r"\s*([a-z-]+)\s*=\s*(#[0-9a-fA-F]{6})\s*$", line)
+            if m and m[1] in c: c[m[1]] = m[2]
+    except OSError:
+        pass
+    return c
+
+def css(c):
+    return f"""
+* {{ font-family: "{FONT}", "Inter", sans-serif; font-size: 12px; color: {c['fg']}; }}
+window, .root {{ background: {c['bg']}; }}
+box, eventbox, stack, viewport, flowbox, flowboxchild, scrolledwindow {{ background: transparent; }}
+.header {{ border-bottom: 1px solid {c['bg-alt']}; }}
+.bar {{ background: {c['blue']}; min-width: 4px; border-radius: 2px; }}
+.kicker {{ color: {c['blue']}; font-size: 10px; letter-spacing: 1.3px; }}
+.title {{ font-size: 21px; }}  .dim {{ color: {c['fg-alt']}; }}  .accent {{ color: {c['blue']}; }}  .bad {{ color: {c['red']}; }}
+.sidebar {{ border-right: 1px solid {c['bg-alt']}; }}
+entry {{ background: transparent; border: 1px solid {c['bg-alt']}; border-radius: 6px; padding: 6px 8px; }}
+entry:focus {{ border-color: {c['blue']}; }}
+.navrow {{ border-radius: 6px; padding: 5px 9px; }}  .navrow:hover, .navrow.active {{ background: {c['bg-alt']}; }}
+.navrow.active .navtitle {{ color: {c['blue']}; }}
+.item {{ border: 1px solid {c['bg-alt']}; border-radius: 6px; padding: 9px 11px; }}
+eventbox.click:hover .item {{ background: {c['bg-alt']}; }}  .item.on {{ border-color: {c['blue']}; }}
+.section {{ color: {c['blue']}; font-size: 11px; letter-spacing: 1.5px; padding: 10px 4px 0 4px; }}
+button {{ background: {c['bg-alt']}; border: none; border-radius: 6px; padding: 3px 9px; box-shadow: none; text-shadow: none; }}
+button:hover {{ background: {c['fg-alt']}; }}
+button.flat-close {{ background: transparent; border: none; border-radius: 6px; font-size: 15px; padding: 0; min-width: 26px; min-height: 26px; color: {c['fg-alt']}; box-shadow: none; }}
+button.flat-close:hover {{ background: {c['bg-alt']}; color: {c['fg']}; }}
+.chip {{ background: {c['bg']}; border: 1px solid {c['fg-alt']}; border-radius: 6px; padding: 6px 10px; }}
+.chip.on {{ background: {c['blue']}; border-color: {c['blue']}; color: {c['bg']}; }}  .chip.on label {{ color: {c['bg']}; }}
+.card {{ border: 1px solid {c['bg-alt']}; border-radius: 8px; padding: 10px; }}
+.stat {{ font-size: 20px; }}  .pill {{ border: 1px solid {c['blue']}; border-radius: 17px; padding: 5px 11px; font-size: 10px; letter-spacing: 1px; }}
+.pill.bad {{ border-color: {c['red']}; }}
+scrolledwindow {{ background: transparent; }}  scrollbar slider {{ background: {c['fg-alt']}; border-radius: 3px; min-width: 6px; }}
+scrollbar, scrollbar trough {{ background: transparent; border: none; }}
+.wall {{ border: 2px solid transparent; border-radius: 6px; padding: 2px; }}  .wall.on {{ border-color: {c['blue']}; }}
+"""
+
+def label(text, cls="", xalign=0.0, ellipsize=False, wrap=False):
+    w = Gtk.Label(label=text, xalign=xalign)
+    for k in cls.split(): w.get_style_context().add_class(k)
+    if ellipsize: w.set_ellipsize(Pango.EllipsizeMode.END)
+    if wrap: w.set_line_wrap(True)
+    return w
+
+def fuzzy(a, b):
+    if abs(len(a) - len(b)) > 1: return False
+    i = j = e = 0
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]: i += 1; j += 1; continue
+        e += 1
+        if e > 1: return False
+        if len(a) > len(b): i += 1
+        elif len(b) > len(a): j += 1
+        else: i += 1; j += 1
+    return e + (len(a) - i) + (len(b) - j) <= 1
+
+def search(text):
+    q = text.lower().strip(); toks = q.split(); hits = []
+    for lab, hint, kw, sec, target in SEARCH_INDEX:
+        s = f"{lab} {hint} {kw}".lower(); words = re.findall(r"[a-z0-9+.-]+", s); score = 0
+        for t in toks:
+            if t in s: score += 3
+            elif any(w.startswith(t) for w in words): score += 4
+            elif len(t) >= 5 and any(fuzzy(w, t) for w in words): score += 1
+            else: break
+        else:
+            score += (8 if lab.lower().startswith(q) else 0) + (5 if q in lab.lower() else 0)
+            hits.append((score, lab, hint, sec, target))
+    hits.sort(key=lambda h: (-h[0], h[1]))
+    return [[f"go:{h[3]}:{h[4]}", h[1], h[2], "", "", "", ""] for h in hits[:20]]
+
+class Swatch(Gtk.DrawingArea):
+    def __init__(self, colors):
+        super().__init__(); self.colors = colors; self.set_size_request(22 * len(colors) + 4, 22)
+    def do_draw(self, cr):
+        for i, col in enumerate(self.colors):
+            c = Gdk.RGBA(); c.parse(col or "#000000"); Gdk.cairo_set_source_rgba(cr, c)
+            cr.arc(11 + 22 * i, 11, 9, 0, 6.2832); cr.fill()
+
+class Layout(Gtk.DrawingArea):
+    """Monitor arrangement drawn to scale (row column 7: name,x,y,w,h;...)."""
+    def __init__(self, spec, ctl):
+        super().__init__(); self.boxes = [b.split(",") for b in spec.split(";") if b]; self.ctl = ctl; self.set_size_request(-1, 190)
+    def do_draw(self, cr):
+        W, H = self.get_allocated_width() - 24, self.get_allocated_height() - 24
+        right = max([int(b[1]) + int(b[3]) for b in self.boxes] + [1]); bottom = max([int(b[2]) + int(b[4]) for b in self.boxes] + [1])
+        f = min(W / right, H / bottom); c = self.ctl.colors
+        for n, x, y, w, h in self.boxes:
+            rect = (12 + int(x) * f, 12 + int(y) * f, int(w) * f, int(h) * f)
+            col = Gdk.RGBA(); col.parse(c["bg-alt"]); Gdk.cairo_set_source_rgba(cr, col); cr.rectangle(*rect); cr.fill()
+            col.parse(c["blue"]); Gdk.cairo_set_source_rgba(cr, col); cr.set_line_width(1); cr.rectangle(*rect); cr.stroke()
+            col.parse(c["fg"]); Gdk.cairo_set_source_rgba(cr, col); cr.set_font_size(15)
+            cr.move_to(rect[0] + rect[2] / 2 - 20, rect[1] + rect[3] / 2 + 5); cr.show_text(n)
+
+class ControlCenter(Gtk.Window):
+    def __init__(self, page=None, only=None):
+        super().__init__(title="wallpaper-picker" if only == "wallpaper" else "dwm-controlcenter")
+        self.only, self.section, self.page, self.gen, self.rows = only, "health", "health", 0, []
+        self.colors = read_colors(); self.provider = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), self.provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.apply_colors()
+        mon = Gio.File.new_for_path(COLORS).monitor_file(Gio.FileMonitorFlags.NONE, None)
+        mon.connect("changed", lambda *a: self.apply_colors()); self._mon = mon
+        self.distro = "Linux"
+        try: self.distro = re.search(r'^PRETTY_NAME="?([^"\n]*)', open("/etc/os-release").read(), re.M)[1]
+        except (OSError, TypeError): pass
+        # Compact utility panels.  DWM centers floating clients; keep GTK's
+        # fallback placement centered as well when running under another WM.
+        w, h = (640, 480) if only else (760, 560)
+        self.set_default_size(w, h); self.set_position(Gtk.WindowPosition.CENTER)
+        self.connect("destroy", Gtk.main_quit); self.connect("key-press-event", self.on_key)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); root.get_style_context().add_class("root"); self.add(root)
+        root.pack_start(self.build_header(), False, False, 0)
+        body = Gtk.Box(); root.pack_start(body, True, True, 0)
+        if not only: body.pack_start(self.build_sidebar(), False, False, 0)
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8); body.pack_start(right, True, True, 0)
+        top = Gtk.Box(spacing=8); top.set_border_width(0); right.pack_start(top, False, False, 0)
+        self.heading_text = label(""); top.pack_start(self.heading_text, True, True, 0)
+        self.back = Gtk.Button(label="Back"); self.back.connect("clicked", lambda b: self.go_back()); top.pack_end(self.back, False, False, 0)
+        top.set_margin_top(12); top.set_margin_start(16); top.set_margin_end(16)
+        self.stack = Gtk.Stack(); right.pack_start(self.stack, True, True, 0)
+        self.rows_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        for name, widget in (("rows", self.rows_box), ("wallpaper", self.build_wallpaper())):
+            sw = Gtk.ScrolledWindow(); sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            sw.add(widget); widget.set_margin_start(16); widget.set_margin_end(16); widget.set_margin_bottom(16); self.stack.add_named(sw, name)
+        self.show_all()
+        first = only or page
+        if first == "wallpaper": self.section = "appearance"; self.select_nav(); self.open("wallpaper")
+        elif first in dict((s[0], 1) for s in SECTIONS): self.section = first; self.select_nav(); self.open(first)
+        else: self.open("health")
+
+    # ── look ──
+    def apply_colors(self):
+        self.colors = read_colors(); self.provider.load_from_data(css(self.colors).encode())
+        if hasattr(self, "stack"): self.queue_draw()
+
+    def build_header(self):
+        box = Gtk.Box(); box.get_style_context().add_class("header")
+        bar = Gtk.Box(); bar.get_style_context().add_class("bar"); bar.set_margin_start(14); bar.set_margin_top(12); bar.set_margin_bottom(12)
+        box.pack_start(bar, False, False, 0)
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); col.set_margin_start(12); col.set_margin_top(9); col.set_margin_bottom(9)
+        title = "WALLPAPER PICKER" if self.only else "DESKTOP CONFIGURATION"
+        col.pack_start(label(title, "kicker"), False, False, 0)
+        col.pack_start(label("Wallpaper" if self.only else "Control Center", "title"), False, False, 0)
+        col.pack_start(label("Pick a background image" if self.only else f"{self.distro}  /  dwm desktop settings", "dim"), False, False, 0)
+        box.pack_start(col, True, True, 0)
+        close = Gtk.Button(label="\u00d7")
+        close.set_tooltip_text("Close")
+        close.set_relief(Gtk.ReliefStyle.NONE)
+        close.set_size_request(26, 26)
+        close.set_valign(Gtk.Align.START)
+        close.set_margin_top(6)
+        close.get_style_context().add_class("flat-close")
+        close.connect("clicked", lambda b: self.destroy())
+        box.pack_end(close, False, False, 8)
+        return box
+
+    def build_sidebar(self):
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); side.get_style_context().add_class("sidebar"); side.set_size_request(210, -1)
+        side.set_border_width(14)
+        self.search_entry = Gtk.SearchEntry(placeholder_text="Search settings   Ctrl+K"); self.search_entry.connect("search-changed", self.on_search)
+        self.search_entry.connect("activate", lambda e: self.rows and self.activate(self.rows[0][0]) if self.page == "search" else None)
+        side.pack_start(self.search_entry, False, False, 6); self.nav = {}
+        for sid, name, sub in SECTIONS:
+            ev = Gtk.EventBox(); ev.get_style_context().add_class("navrow")
+            b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); b.pack_start(label(name, "navtitle"), False, False, 0); b.pack_start(label(sub, "dim"), False, False, 0)
+            for child in b.get_children()[1:]: child.set_markup(f'<span size="small">{GLib.markup_escape_text(sub)}</span>')
+            ev.add(b); ev.connect("button-press-event", lambda w, e, s=sid: self.nav_click(s)); side.pack_start(ev, False, False, 0); self.nav[sid] = ev
+        self.select_nav()
+        return side
+
+    def select_nav(self):
+        for sid, ev in getattr(self, "nav", {}).items():
+            (ev.get_style_context().add_class if sid == self.section else ev.get_style_context().remove_class)("active")
+
+    # ── navigation ──
+    def nav_click(self, sid):
+        self.search_entry.set_text(""); self.section = sid; self.select_nav(); self.open(sid)
+
+    def go_back(self):
+        if self.only: self.destroy()
+        elif self.page == "search": self.search_entry.set_text(""); self.open(self.section)
+        elif self.page != self.section: self.open(self.section)
+
+    def on_key(self, w, e):
+        if e.keyval == Gdk.KEY_Escape:
+            if not self.only and self.search_entry.get_text(): self.search_entry.set_text("")
+            elif not self.only and self.page != self.section: self.go_back()
+            else: self.destroy()
+            return True
+        if e.keyval == Gdk.KEY_k and e.state & Gdk.ModifierType.CONTROL_MASK and not self.only:
+            self.search_entry.grab_focus(); return True
+        return False
+
+    def on_search(self, entry):
+        text = entry.get_text().strip()
+        if not text: self.open(self.section) if self.page == "search" else None; return
+        self.gen += 1; self.page = "search"; self.show_rows(search(text), "No matching settings. Try a shorter search or another keyword.")
+
+    def open(self, name):
+        if name in ("picker", "wallpaper", "wallpaper-picker"):
+            self.gen += 1; self.page = "wallpaper"; self.update_heading(); self.stack.set_visible_child_name("wallpaper"); self.refresh_wallpapers(); return
+        self.page = name; self.update_heading(); self.stack.set_visible_child_name("rows")
+        self.gen += 1; gen = self.gen
+        self.clear(); self.rows_box.pack_start(label("Loading...", "dim"), False, False, 0); self.rows_box.show_all()
+        def work():
+            out = run("dwm-controlcenter", "page", name)
+            GLib.idle_add(self.loaded, gen, out)
+        threading.Thread(target=work, daemon=True).start()
+
+    def update_heading(self):
+        name = TITLES.get(self.page) or next((n for s, n, _ in SECTIONS if s == self.page), self.page)
+        self.heading_text.set_markup(f'<span size="x-large" weight="bold">{GLib.markup_escape_text(name)}</span>')
+        self.back.set_visible(self.only is None and self.page != self.section)
+
+    def loaded(self, gen, out):
+        if gen != self.gen: return
+        rows = [(l.split("\t") + [""] * 7)[:7] for l in out.split("\n") if l]
+        self.show_rows(rows, "Nothing to show here.")
+
+    def clear(self):
+        for c in self.rows_box.get_children(): self.rows_box.remove(c)
+
+    # ── rendering ──
+    def show_rows(self, rows, empty):
+        self.rows = rows; self.stack.set_visible_child_name("rows"); self.update_heading(); self.clear()
+        if not rows: self.rows_box.pack_start(label(empty, "dim"), False, False, 0)
+        elif self.page == "health": self.render_health(rows)
+        elif self.page == "cursor": self.render_cursor(rows)
+        else:
+            for r in rows: self.rows_box.pack_start(self.make_row(r), False, False, 0)
+        self.rows_box.show_all()
+
+    def make_row(self, r):
+        rid, lab, detail, state, sw, buttons, layout = r
+        if state == "header": return label(lab.upper(), "section")
+        if layout: return Layout(layout, self)
+        ev = Gtk.EventBox(); box = Gtk.Box(spacing=10); ev.add(box)
+        ctx = box.get_style_context(); ctx.add_class("item")
+        if state == "on": ctx.add_class("on")
+        clickable = rid not in ("-", "")
+        if clickable: ev.get_style_context().add_class("click"); ev.connect("button-press-event", lambda w, e, i=rid: self.activate(i))
+        box.pack_start(label(lab, "bad" if state == "bad" else "", ellipsize=True), True, True, 0)
+        for b in [x for x in buttons.split("|") if x]:
+            btn = Gtk.Button(label=b.split("=")[0]); btn.connect("clicked", lambda w, i=b.split("=", 1)[1]: self.activate(i)); box.pack_end(btn, False, False, 0)
+        if sw: box.pack_end(Swatch(sw.split(",")), False, False, 0)
+        if detail: box.pack_end(label(detail, "accent" if state == "on" else "dim", 1.0, True), False, False, 0)
+        return ev
+
+    def render_health(self, rows):
+        bad = [r for r in rows if r[3] == "bad"]; ok = [r for r in rows if r[2] == "OK" and r[0] != "health:summary"]
+        total = len(bad) + len(ok)
+        head = Gtk.Box(spacing=12); col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        col.pack_start(label(f"SYSTEM HEALTH  /  {self.distro.upper()}", "kicker"), False, False, 0)
+        col.pack_start(label("Your desktop is looking good" if not bad else "A few things need attention", "title"), False, False, 0)
+        col.pack_start(label(f"{len(ok)} of {total} checks are passing", "dim"), False, False, 0)
+        pill = label("ACTION NEEDED" if bad else "ALL CLEAR", "pill bad" if bad else "pill accent", 0.5); pill.set_valign(Gtk.Align.CENTER)
+        head.pack_start(col, True, True, 0); head.pack_end(pill, False, False, 0); self.rows_box.pack_start(head, False, False, 0)
+        cards = Gtk.Box(spacing=10, homogeneous=True)
+        for lab, val, note, cls in (("TOTAL CHECKS", total, "system checks", ""), ("PASSING", len(ok), "working as expected", "accent"),
+                                    ("ATTENTION", len(bad), "item to review" if len(bad) == 1 else "items to review", "bad" if bad else "accent")):
+            c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); c.get_style_context().add_class("card")
+            c.pack_start(label(lab, "dim"), False, False, 0); c.pack_start(label(str(val), f"stat {cls}"), False, False, 0); c.pack_start(label(note, "dim"), False, False, 0)
+            cards.pack_start(c, True, True, 0)
+        self.rows_box.pack_start(cards, False, False, 6)
+        if bad:
+            self.rows_box.pack_start(label("NEEDS ATTENTION", "section"), False, False, 0)
+            self.rows_box.pack_start(label("Select a check to open its suggested fix.", "dim"), False, False, 0)
+            for r in bad: self.rows_box.pack_start(self.make_row([r[0], r[1], "Review  \u203a", "bad", "", "", ""]), False, False, 0)
+        self.rows_box.pack_start(label("PASSING CHECKS", "section"), False, False, 0)
+        for r in ok: self.rows_box.pack_start(self.make_row(["-", "\u2713  " + r[1], "", "", "", "", ""]), False, False, 0)
+
+    def render_cursor(self, rows):
+        for title, sub, prefix in (("CURSOR THEME", "Choose a pointer style", "set:cursor:"), ("POINTER SIZE", "Choose a comfortable size for your display.", "set:csize:")):
+            items = [r for r in rows if r[0].startswith(prefix)]
+            self.rows_box.pack_start(label(title, "section"), False, False, 0); self.rows_box.pack_start(label(sub, "dim"), False, False, 0)
+            flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=False, column_spacing=8, row_spacing=8, max_children_per_line=5)
+            for r in items:
+                b = Gtk.Button(); b.add(label(r[1].replace("Size ", "") + (" px" if prefix.endswith("csize:") else ""), xalign=0.5)); b.get_style_context().add_class("chip")
+                if r[3] == "on": b.get_style_context().add_class("on")
+                b.connect("clicked", lambda w, i=r[0]: self.activate(i)); flow.add(b)
+            self.rows_box.pack_start(flow if items else label("No cursor themes were found in ~/.icons or /usr/share/icons.", "dim"), False, False, 4)
+
+    # ── actions ──
+    def activate(self, rid):
+        if rid in ("-", ""): return
+        if rid.startswith("go:"):
+            _, sec, target = rid.split(":", 2); self.search_entry.set_text(""); self.section = sec; self.select_nav(); self.open(target); return
+        if rid.startswith("page:"): self.open(rid[5:]); return
+        if rid in ("picker", "wallpaper", "wallpaper-picker"): self.open("wallpaper"); return
+        page = self.page
+        def work():
+            subprocess.run(["dwm-controlcenter", "do", rid], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            GLib.idle_add(self.after_action, rid, page)
+        threading.Thread(target=work, daemon=True).start()
+
+    def after_action(self, rid, page):
+        if rid in QUIT_AFTER: self.destroy(); return
+        if rid.startswith("disp:set:"): GLib.timeout_add(18200, lambda: (self.open(self.page) if self.section == "display" else None) and False)
+        if self.page == page: self.open(page)
+
+    # ── wallpaper picker ──
+    def build_wallpaper(self):
+        self.wall_dir = f"{HOME}/Pictures/backgrounds"; self.state_file = f"{CFG}/dwm-tudor/wallpaper-dir"
+        for f in (self.state_file, f"{CFG}/quickshell/wallpaper-picker/last-dir"):   # the old Quickshell picker kept it here
+            try: self.wall_dir = open(f).read().strip() or self.wall_dir; break
+            except OSError: pass
+        self.wall_current = ""
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        row = Gtk.Box(spacing=8); row.pack_start(label("Folder", "dim"), False, False, 0)
+        self.wall_entry = Gtk.Entry(text=self.wall_dir); self.wall_entry.connect("activate", self.apply_dir); row.pack_start(self.wall_entry, True, True, 0)
+        go = Gtk.Button(label="Apply"); go.connect("clicked", self.apply_dir); row.pack_start(go, False, False, 0)
+        pick = Gtk.Button(label="Browse"); pick.connect("clicked", self.browse); row.pack_start(pick, False, False, 0)
+        box.pack_start(row, False, False, 0)
+        self.wall_info = label("", "dim"); box.pack_start(self.wall_info, False, False, 0)
+        self.wall_flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                                     column_spacing=7, row_spacing=7, max_children_per_line=10)
+        self.wall_flow.set_min_children_per_line(4)
+        box.pack_start(self.wall_flow, True, True, 0)
+        return box
+
+    def apply_dir(self, *a):
+        path = os.path.expanduser(self.wall_entry.get_text().strip()).rstrip("/") or "/"
+        self.wall_dir = path
+        try:
+            os.makedirs(os.path.dirname(self.state_file), exist_ok=True); open(self.state_file, "w").write(path)
+        except OSError: pass
+        self.refresh_wallpapers()
+
+    def browse(self, *a):
+        d = Gtk.FileChooserDialog(title="Wallpaper folder", parent=self, action=Gtk.FileChooserAction.SELECT_FOLDER)
+        d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Select", Gtk.ResponseType.OK); d.set_current_folder(self.wall_dir)
+        if d.run() == Gtk.ResponseType.OK: self.wall_entry.set_text(d.get_filename()); self.apply_dir()
+        d.destroy()
+
+    def refresh_wallpapers(self):
+        for c in self.wall_flow.get_children(): self.wall_flow.remove(c)
+        exts = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
+        try: files = sorted(f for f in os.listdir(self.wall_dir) if f.lower().endswith(exts))
+        except OSError: files = []
+        self.wall_info.set_text(f"{len(files)} images  |  backend = feh" if files else f"No images found in {self.wall_dir}")
+        cache = f"{HOME}/.cache/dwm-tudor/thumbs"; os.makedirs(cache, exist_ok=True); gen = self.gen = self.gen + 1
+        for name in files:
+            path = f"{self.wall_dir}/{name}"
+            ev = Gtk.EventBox(); ev.get_style_context().add_class("wall"); ev.set_size_request(132, -1)
+            vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            img = Gtk.Image(); img.set_size_request(124, 74)
+            vb.pack_start(img, False, False, 0); vb.pack_start(label(name, "dim", 0.5, True), False, False, 0)
+            ev.add(vb); ev.connect("button-press-event", lambda w, e, p=path, x=ev: self.set_wallpaper(p, x)); ev._path = path
+            if path == self.wall_current: ev.get_style_context().add_class("on")
+            self.wall_flow.add(ev)
+        self.wall_flow.show_all()
+        threading.Thread(target=self.load_thumbs, args=(files, cache, gen), daemon=True).start()
+
+    def load_thumbs(self, files, cache, gen):
+        for idx, name in enumerate(files):
+            if gen != self.gen: return
+            path = f"{self.wall_dir}/{name}"
+            try:
+                key = hashlib.md5(f"{path}{os.path.getmtime(path)}:124x74".encode()).hexdigest(); cp = f"{cache}/{key}.png"
+                if os.path.exists(cp): pb = GdkPixbuf.Pixbuf.new_from_file(cp)
+                else:
+                    pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 124, 74, True)
+                    pb.savev(cp, "png", [], [])
+            except (GLib.Error, OSError): continue
+            GLib.idle_add(self.put_thumb, gen, idx, pb)
+
+    def put_thumb(self, gen, idx, pb):
+        if gen != self.gen: return False
+        child = self.wall_flow.get_child_at_index(idx)
+        if child: child.get_child().get_child().get_children()[0].set_from_pixbuf(pb)
+        return False
+
+    def set_wallpaper(self, path, ev):
+        subprocess.Popen(["feh", "--bg-fill", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.wall_current = path
+        for c in self.wall_flow.get_children():
+            w = c.get_child(); (w.get_style_context().add_class if getattr(w, "_path", "") == path else w.get_style_context().remove_class)("on")
+
+def main():
+    args = sys.argv[1:]; page = os.environ.get("DWM_CC_PAGE") or None; only = None
+    if "--wallpaper" in args: only = "wallpaper"
+    if "--page" in args: page = args[args.index("--page") + 1]
+    ControlCenter(page, only); Gtk.main()
+
+if __name__ == "__main__":
+    main()

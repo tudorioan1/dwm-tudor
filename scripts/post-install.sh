@@ -44,7 +44,6 @@ _backup_candidates() {
 .config/rofi
 .config/dunst
 .config/picom
-.config/quickshell
 .config/dwm-tudor
 .config/gtk-3.0/settings.ini
 .config/gtk-4.0/settings.ini

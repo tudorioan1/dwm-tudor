@@ -1,16 +1,20 @@
 #!/bin/bash
 # dwm-controlcenter - Control Center for dwm-tudor (SUPER+F1).
-# Without arguments it opens/closes the Quickshell window (config/quickshell/control-center).
+# Without arguments it opens/closes the GTK window (scripts/dwm-controlcenter-ui).
 # The window gets its content from "page <name>" and runs "do <id>".
 # Rows are: id <TAB> label <TAB> detail <TAB> state (on | bad | empty)
 set -euo pipefail
 
+# dwm-controlcenter [section|wallpaper]: open straight on that page (SUPER+/ -> keys, bar buttons ...)
+case "${1:-}" in health|actions|display|input|network|bluetooth|audio|power|appearance|defaults|keys|info|wallpaper)
+    export DWM_CC_PAGE="$1"
+    set -- ;;
+esac
 if [ $# -eq 0 ]; then
-    dir="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/control-center"
-    [ -f "$dir/shell.qml" ] || dir="$HOME/.local/share/dwm-tudor/config/quickshell/control-center"
-    command -v quickshell >/dev/null || { notify-send "quickshell is not installed"; exit 1; }
-    pkill -f "^[^ ]*quickshell .*control-center" && exit 0
-    exec quickshell -p "$dir"
+    command -v dwm-controlcenter-ui >/dev/null || { notify-send "dwm-controlcenter-ui is not installed"; exit 1; }
+    python3 -c "import gi; gi.require_version('Gtk', '3.0')" 2>/dev/null || { notify-send "Control Center needs python3-gobject and GTK 3"; exit 1; }
+    pkill -u "$(id -u)" -f 'python3? .*dwm-controlcenter-ui' && [ -z "${DWM_CC_PAGE:-}" ] && exit 0
+    exec dwm-controlcenter-ui
 fi
 
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -309,7 +313,6 @@ health_page() {
 
     # ── Core Runtime ─────────────────────────────────────
     _cmd rofi
-    _cmd quickshell
     _cmd picom
     _cmd dunst
     _cmd feh
@@ -525,7 +528,7 @@ act() {
         network)    spawn_terminal bash -c "sudo systemctl restart NetworkManager && echo 'NetworkManager restarted'; sleep 2" ;;
         checkdeps)  run_check_deps ;;
         installer)  run_installer ;;
-        picker)     setsid sh "$CFG/quickshell/wallpaper-picker/toggle.sh" & ;;
+        picker)     setsid dwm-wallpaper-picker & ;;
         folder)     setsid xdg-open "$BG_DIR" & ;;
         polycfg)    setsid xdg-open "$POLYBAR_DIR/themes/minimal/config.ini" & ;;
         gtk)        if command -v nwg-look >/dev/null; then setsid nwg-look & else notify "nwg-look is not installed"; fi ;;
