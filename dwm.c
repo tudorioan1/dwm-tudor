@@ -1581,10 +1581,12 @@ manage(Window w, XWindowAttributes *wa)
 	c->y = c->mon->my + (c->mon->mh - HEIGHT(c)) / 2;
 	XSelectInput(dpy, w, EnterWindowMask|FocusChangeMask|PropertyChangeMask|StructureNotifyMask);
 	grabbuttons(c, 0);
-	/* Keep this utility window above ordinary clients, even when unfocused. */
-	if (!strcmp(c->name, "dwm-controlcenter")) {
+	/* Utility panels float above clients and are centered in the usable area. */
+	if (!strcmp(c->name, "dwm-controlcenter") || !strcmp(c->name, "wallpaper-picker")) {
 		c->isfloating = 1;
 		c->isabove = 1;
+		c->x = c->mon->wx + (c->mon->ww - WIDTH(c)) / 2;
+		c->y = c->mon->wy + (c->mon->wh - HEIGHT(c)) / 2;
 	}
 	if (!c->isfloating)
 		c->isfloating = c->oldstate = trans != None || c->isfixed;
