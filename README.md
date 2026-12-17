@@ -18,7 +18,8 @@
 
 
 A minimalist and fast desktop experience built for keyboard-driven work. It includes numerous patches and customizations for a productive workflow on **Arch Linux, Fedora and Debian/Ubuntu** with X11 (Wayland is not supported).
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/ae15e25a-66a8-4ea9-8dc0-94d98da088fa" />
+<img width="1920" height="1080" alt="2026-12-17_11-32" src="https://github.com/user-attachments/assets/61540e94-13b1-4624-b8c8-da9f4e7c76a2" />
+
 
 
 
