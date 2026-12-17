@@ -10,6 +10,8 @@ pb_color() {   # pb_color <key> <fallback>
     printf '%s' "${v:-$2}"
 }
 COLOR_ACTIVE="${DWM_TAG_ACTIVE_COLOR:-$(pb_color blue '#eceff4')}"        # accent
+COLOR_ACTIVE_TEXT="$(pb_color fg '#d8dee9')"                           # text of the selected tag
+COLOR_BG_ALT="$(pb_color bg-alt '#3b4252')"                             # box behind the selected tag
 COLOR_OCCUPIED="${DWM_TAG_OCCUPIED_COLOR:-$(pb_color tag-occupied "$(pb_color fg '#d8dee9')")}"   # between fg-alt and fg
 COLOR_URGENT="${DWM_TAG_URGENT_COLOR:-$(pb_color red '#bf616a')}"         # red
 COLOR_EMPTY="${DWM_TAG_EMPTY_COLOR:-$(pb_color tag-empty "$(pb_color fg-alt '#4c566a')")}"       # between bg and fg-alt
@@ -58,7 +60,7 @@ fi
         roman_tag="${ROMAN_TAGS[$i]:-$tag}"
         if [ "$i" = "$current" ]; then
             # Active tag (currently selected)
-            output+="%{F${COLOR_ACTIVE}}%{T${FONT_ACTIVE}}$roman_tag%{T-}%{F-} "
+            output+="%{B${COLOR_BG_ALT}}%{u${COLOR_ACTIVE}}%{+u} %{F${COLOR_ACTIVE_TEXT}}%{T${FONT_ACTIVE}}$roman_tag%{T-}%{F-} %{-u}%{B-} "
         elif [ "${urgent_tags[$i]}" = "1" ]; then
             # Urgent tag (has urgent window)
             output+="%{F${COLOR_URGENT}}%{T${FONT_URGENT}}$roman_tag%{T-}%{F-} "
