@@ -1,6 +1,7 @@
 # Polybar Configuration (dwm-tudor)
 
 This directory contains the Polybar status bar configuration bundled with dwm-tudor. It is **self-contained** — you do not need to clone any external repos.
+<img width="1916" height="29" alt="image" src="https://github.com/user-attachments/assets/42306307-6a5e-4531-94b3-072686b31e26" />
 
 ## How It Works
 
