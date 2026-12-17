@@ -73,20 +73,20 @@ box, eventbox, stack, viewport, flowbox, flowboxchild, scrolledwindow {{ backgro
 .header {{ border-bottom: 1px solid {c['bg-alt']}; }}
 .bar {{ background: {c['blue']}; min-width: 4px; border-radius: 2px; }}
 .kicker {{ color: {c['blue']}; font-size: 11px; letter-spacing: 1.3px; }}
-.title {{ font-size: 23px; }}  .dim {{ color: {c['fg-alt']}; }}  .accent {{ color: {c['blue']}; }}  .bad {{ color: {c['red']}; }}
+.title {{ font-size: 17px; }}  .big {{ font-size: 26px; }}  expander title {{ padding: 6px 0; }}  expander title label {{ color: {c['fg-alt']}; }}  .dim {{ color: {c['fg-alt']}; }}  .accent {{ color: {c['blue']}; }}  .bad {{ color: {c['red']}; }}
 .sidebar {{ border-right: 1px solid {c['bg-alt']}; }}
-entry {{ background: transparent; border: 1px solid {c['bg-alt']}; border-radius: 6px; padding: 7px 9px; }}
+entry {{ background: transparent; border: 1px solid {c['bg-alt']}; border-radius: 8px; padding: 10px 12px; }}
 entry:focus {{ border-color: {c['blue']}; }}
-.navrow {{ border-radius: 6px; padding: 6px 10px; }}  .navrow:hover, .navrow.active {{ background: {c['bg-alt']}; }}
+.navrow {{ border-radius: 8px; }}  .navinner {{ padding: 8px 14px; }}  .navrow:hover, .navrow.active {{ background: {c['bg-alt']}; }}
 .navrow.active .navtitle {{ color: {c['blue']}; }}
-.item {{ border: 1px solid {c['bg-alt']}; border-radius: 6px; padding: 11px 13px; }}
+.item {{ border: 1px solid {c['bg-alt']}; border-radius: 8px; padding: 14px 18px; }}
 eventbox.click:hover .item {{ background: {c['bg-alt']}; }}  .item.on {{ border-color: {c['blue']}; }}
-.section {{ color: {c['blue']}; font-size: 12px; letter-spacing: 1.5px; padding: 10px 4px 0 4px; }}
-button {{ background: {c['bg-alt']}; border: none; border-radius: 6px; padding: 4px 10px; box-shadow: none; text-shadow: none; }}
+.section {{ color: {c['blue']}; font-size: 12px; letter-spacing: 1.5px; padding: 20px 4px 2px 4px; }}
+button {{ background: {c['bg-alt']}; border: none; border-radius: 8px; padding: 6px 14px; box-shadow: none; text-shadow: none; }}
 button:hover {{ background: {c['fg-alt']}; }}
 button.flat-close {{ background: transparent; border: none; border-radius: 6px; font-size: 16px; padding: 0; min-width: 29px; min-height: 29px; color: {c['fg-alt']}; box-shadow: none; }}
 button.flat-close:hover {{ background: {c['bg-alt']}; color: {c['fg']}; }}
-.chip {{ background: {c['bg']}; border: 1px solid {c['fg-alt']}; border-radius: 6px; padding: 6px 10px; }}
+.chip {{ background: {c['bg']}; border: 1px solid {c['fg-alt']}; border-radius: 8px; padding: 8px 14px; }}
 .chip.on {{ background: {c['blue']}; border-color: {c['blue']}; color: {c['bg']}; }}  .chip.on label {{ color: {c['bg']}; }}
 .card {{ border: 1px solid {c['bg-alt']}; border-radius: 8px; padding: 12px; }}
 .stat {{ font-size: 22px; }}  .pill {{ border: 1px solid {c['blue']}; border-radius: 17px; padding: 6px 12px; font-size: 11px; letter-spacing: 1px; }}
@@ -167,23 +167,23 @@ class ControlCenter(Gtk.Window):
         except (OSError, TypeError): pass
         # Compact utility panels.  DWM centers floating clients; keep GTK's
         # fallback placement centered as well when running under another WM.
-        w, h = (700, 520) if only else (820, 610)
+        w, h = (780, 560) if only else (920, 660)
         self.set_default_size(w, h); self.set_position(Gtk.WindowPosition.CENTER)
         self.connect("destroy", Gtk.main_quit); self.connect("key-press-event", self.on_key)
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); root.get_style_context().add_class("root"); self.add(root)
         root.pack_start(self.build_header(), False, False, 0)
         body = Gtk.Box(); root.pack_start(body, True, True, 0)
         if not only: body.pack_start(self.build_sidebar(), False, False, 0)
-        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8); body.pack_start(right, True, True, 0)
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12); body.pack_start(right, True, True, 0)
         top = Gtk.Box(spacing=8); top.set_border_width(0); right.pack_start(top, False, False, 0)
         self.heading_text = label(""); top.pack_start(self.heading_text, True, True, 0)
         self.back = Gtk.Button(label="Back"); self.back.connect("clicked", lambda b: self.go_back()); top.pack_end(self.back, False, False, 0)
-        top.set_margin_top(13); top.set_margin_start(18); top.set_margin_end(18)
+        top.set_margin_top(18); top.set_margin_start(26); top.set_margin_end(26)
         self.stack = Gtk.Stack(); right.pack_start(self.stack, True, True, 0)
-        self.rows_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.rows_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         for name, widget in (("rows", self.rows_box), ("wallpaper", self.build_wallpaper())):
             sw = Gtk.ScrolledWindow(); sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-            sw.add(widget); widget.set_margin_start(18); widget.set_margin_end(18); widget.set_margin_bottom(18); self.stack.add_named(sw, name)
+            sw.add(widget); widget.set_margin_start(26); widget.set_margin_end(26); widget.set_margin_bottom(22); self.stack.add_named(sw, name)
         self.show_all()
         first = only or page
         if first == "wallpaper": self.section = "appearance"; self.select_nav(); self.open("wallpaper")
@@ -197,34 +197,29 @@ class ControlCenter(Gtk.Window):
 
     def build_header(self):
         box = Gtk.Box(); box.get_style_context().add_class("header")
-        bar = Gtk.Box(); bar.get_style_context().add_class("bar"); bar.set_margin_start(15); bar.set_margin_top(13); bar.set_margin_bottom(13)
+        bar = Gtk.Box(); bar.get_style_context().add_class("bar"); bar.set_margin_start(18); bar.set_size_request(4, 20); bar.set_valign(Gtk.Align.CENTER); box.set_size_request(-1, 48)
         box.pack_start(bar, False, False, 0)
-        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); col.set_margin_start(13); col.set_margin_top(10); col.set_margin_bottom(10)
-        title = "WALLPAPER PICKER" if self.only else "DESKTOP CONFIGURATION"
-        col.pack_start(label(title, "kicker"), False, False, 0)
-        col.pack_start(label("Wallpaper" if self.only else "Control Center", "title"), False, False, 0)
-        col.pack_start(label("Pick a background image" if self.only else f"{self.distro}  /  dwm desktop settings", "dim"), False, False, 0)
-        box.pack_start(col, True, True, 0)
+        box.pack_start(label("Wallpaper" if self.only else "Control Center", "title"), False, False, 14)
+        box.pack_start(label("Pick a background image" if self.only else self.distro, "dim"), False, False, 0)
         close = Gtk.Button(label="\u00d7")
         close.set_tooltip_text("Close")
         close.set_relief(Gtk.ReliefStyle.NONE)
         close.set_size_request(26, 26)
-        close.set_valign(Gtk.Align.START)
-        close.set_margin_top(6)
+        close.set_valign(Gtk.Align.CENTER)
         close.get_style_context().add_class("flat-close")
         close.connect("clicked", lambda b: self.destroy())
         box.pack_end(close, False, False, 8)
         return box
 
     def build_sidebar(self):
-        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3); side.get_style_context().add_class("sidebar"); side.set_size_request(226, -1)
-        side.set_border_width(15)
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3); side.get_style_context().add_class("sidebar"); side.set_size_request(244, -1)
+        side.set_border_width(14)
         self.search_entry = Gtk.SearchEntry(placeholder_text="Search settings   Ctrl+K"); self.search_entry.connect("search-changed", self.on_search)
         self.search_entry.connect("activate", lambda e: self.rows and self.activate(self.rows[0][0]) if self.page == "search" else None)
         side.pack_start(self.search_entry, False, False, 6); self.nav = {}
         for sid, name, sub in SECTIONS:
             ev = Gtk.EventBox(); ev.get_style_context().add_class("navrow")
-            b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); b.pack_start(label(name, "navtitle"), False, False, 0); b.pack_start(label(sub, "dim"), False, False, 0)
+            b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3); b.get_style_context().add_class("navinner"); b.pack_start(label(name, "navtitle"), False, False, 0); b.pack_start(label(sub, "dim"), False, False, 0)
             ev.add(b); ev.connect("button-press-event", lambda w, e, s=sid: self.nav_click(s)); side.pack_start(ev, False, False, 0); self.nav[sid] = ev
         self.select_nav()
         return side
@@ -309,26 +304,17 @@ class ControlCenter(Gtk.Window):
 
     def render_health(self, rows):
         bad = [r for r in rows if r[3] == "bad"]; ok = [r for r in rows if r[2] == "OK" and r[0] != "health:summary"]
-        total = len(bad) + len(ok)
-        head = Gtk.Box(spacing=12); col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        col.pack_start(label(f"SYSTEM HEALTH  /  {self.distro.upper()}", "kicker"), False, False, 0)
-        col.pack_start(label("Your desktop is looking good" if not bad else "A few things need attention", "title"), False, False, 0)
-        col.pack_start(label(f"{len(ok)} of {total} checks are passing", "dim"), False, False, 0)
-        pill = label("ACTION NEEDED" if bad else "ALL CLEAR", "pill bad" if bad else "pill accent", 0.5); pill.set_valign(Gtk.Align.CENTER)
-        head.pack_start(col, True, True, 0); head.pack_end(pill, False, False, 0); self.rows_box.pack_start(head, False, False, 0)
-        cards = Gtk.Box(spacing=10, homogeneous=True)
-        for lab, val, note, cls in (("TOTAL CHECKS", total, "system checks", ""), ("PASSING", len(ok), "working as expected", "accent"),
-                                    ("ATTENTION", len(bad), "item to review" if len(bad) == 1 else "items to review", "bad" if bad else "accent")):
-            c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); c.get_style_context().add_class("card")
-            c.pack_start(label(lab, "dim"), False, False, 0); c.pack_start(label(str(val), f"stat {cls}"), False, False, 0); c.pack_start(label(note, "dim"), False, False, 0)
-            cards.pack_start(c, True, True, 0)
-        self.rows_box.pack_start(cards, False, False, 6)
-        if bad:
-            self.rows_box.pack_start(label("NEEDS ATTENTION", "section"), False, False, 0)
-            self.rows_box.pack_start(label("Select a check to open its suggested fix.", "dim"), False, False, 0)
-            for r in bad: self.rows_box.pack_start(self.make_row([r[0], r[1], "Review  \u203a", "bad", "", "", ""]), False, False, 0)
-        self.rows_box.pack_start(label("PASSING CHECKS", "section"), False, False, 0)
-        for r in ok: self.rows_box.pack_start(self.make_row(["-", "\u2713  " + r[1], "", "", "", "", ""]), False, False, 0)
+        head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6); head.set_margin_top(6); head.set_margin_bottom(10)
+        head.pack_start(label("Everything looks good" if not bad else f"{len(bad)} {'issue needs' if len(bad) == 1 else 'issues need'} attention",
+                              "big bad" if bad else "big"), False, False, 0)
+        head.pack_start(label(f"{len(ok)} of {len(ok) + len(bad)} checks passing  \u00b7  {self.distro}", "dim"), False, False, 0)
+        self.rows_box.pack_start(head, False, False, 0)
+        for r in bad: self.rows_box.pack_start(self.make_row([r[0], r[1], "Fix  \u203a", "bad", "", "", ""]), False, False, 0)
+        if ok:
+            ex = Gtk.Expander(label=f"Passing checks ({len(ok)})"); ex.set_margin_top(10)
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6); col.set_margin_top(8); col.set_margin_start(20)
+            for r in ok: col.pack_start(label(r[1], "dim"), False, False, 0)
+            ex.add(col); self.rows_box.pack_start(ex, False, False, 0)
 
     def render_cursor(self, rows):
         for title, sub, prefix in (("CURSOR THEME", "Choose a pointer style", "set:cursor:"), ("POINTER SIZE", "Choose a comfortable size for your display.", "set:csize:")):
