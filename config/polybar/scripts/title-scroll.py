@@ -4,7 +4,7 @@ to the end (pausing at both ends); shorter ones are shown as they are."""
 import subprocess, sys, time
 
 WIDTH = 40        # characters shown
-STEP = 0.4        # seconds per character while scrolling
+STEP = 0.3        # seconds per character while scrolling
 PAUSE = 2.5       # seconds to rest at the start and at the end
 
 def title():
