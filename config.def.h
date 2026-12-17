@@ -22,7 +22,6 @@ static const Rule rules[] = {
 	{ "Ghostty",    NULL,     NULL,       0,         0,          1,          0,         -1 },
 	{ "firefox",    NULL,     NULL,       0,         0,          0,          1,         -1 },
 	{ "Thunar",     NULL,     NULL,       0,         1,          0,          0,         -1 },
-	{ "Rofi",       "dwm-powermenu", NULL, 0,       1,          0,          1,         -1 },
 };
 
 /* layout(s) */
