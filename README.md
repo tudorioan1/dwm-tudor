@@ -103,7 +103,31 @@ startx
 
 ---
 **The `.xinitrc` disables screen blanking/DPMS (prevents NVIDIA GPU issues on wake), launches Polybar, and starts dwm.
-For changing display resolution or refresh rate, use xrandr and put the command (Eg. xrandr --output HDMI-1 --mode 1920x1080 --rate 144) in `~/.local/share/dwm-tudor/scripts/autostart.sh` or in your `.xprofile`.**
+For changing display resolution or refresh rate, use the **Display** page of the Control Center (it saves to `~/.xprofile`), or put an xrandr command (Eg. xrandr --output HDMI-1 --mode 1920x1080 --rate 144) in your `.xprofile`.**
+
+---
+
+## Autostart
+
+There are three ways to start your own programs when you log in:
+
+1. **`~/.xprofile`** (recommended for your own commands). A plain shell file that `dwm-session` runs just before dwm starts, so it also works with `startx`. The Control Center keeps its saved display settings in a marked block of this file; add your own lines outside that block. End long-running programs with `&`, otherwise the session waits for them.
+
+   ```sh
+   # ~/.xprofile
+   nm-applet &
+   xrandr --output DP-4 --mode 1920x1080 --rate 180
+   ```
+
+2. **`~/.local/share/dwm-tudor/scripts/autostart.sh`**. dwm-tudor's own startup script (compositor, bar, tray apps). You can add a line to it, but `make install` keeps your edited copy, so new defaults in a later release will not reach it. Prefer `.xprofile` for your own entries.
+
+3. **A GUI: Ignition.** [Ignition](https://flathub.org/apps/io.github.flattool.Ignition) is a small app for adding, removing and editing startup entries. It writes standard XDG autostart files (`~/.config/autostart/*.desktop`), which dwm-tudor starts through `dex`.
+
+   ```bash
+   flatpak install flathub io.github.flattool.Ignition
+   ```
+
+If `~/.xprofile` seems to be ignored, reinstall so that `/usr/local/bin/dwm-session` is the current version (`sudo make install`), then log out and back in: `grep -c xprofile /usr/local/bin/dwm-session` should print a number above 0.
 
 **GTK theming:** the installer can set a GTK look for you (see above): **Materia-dark** theme, **Papirus-Dark** icons and the **Bibata-Modern-Ice** cursor. To change the GTK theme, icon theme, cursor theme and font manually, use **`nwg-look`** (installed by the installers) or **`lxappearance`** (install it from your distro's repositories). Launch either one from a terminal as a normal user, not as root. *Materia-dark* is the theme that works best with this setup.
 
