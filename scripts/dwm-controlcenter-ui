@@ -20,7 +20,7 @@ SECTIONS = [("health", "System Health", "Checks and fixes"), ("actions", "Quick 
             ("audio", "Audio", "Outputs, inputs, volume"), ("power", "Power", "Sleep, lock, screen"),
             ("appearance", "Appearance", "Theme, clock, cursor"), ("defaults", "Default Apps", "mimeapps.list"),
             ("keys", "Keybindings", "Shortcuts"), ("info", "System Info", "About this machine")]
-TITLES = {"themes": "Select Theme", "bar": "Bar Widgets", "clock": "Clock Format", "cursor": "Cursor", "icons": "Icon Theme",
+TITLES = {"scale": "Scaling", "themes": "Select Theme", "bar": "Bar Widgets", "clock": "Clock Format", "cursor": "Cursor", "icons": "Icon Theme",
           "sleep": "Sleep Timer", "screen": "Turn Screen Off", "lock": "Auto Lock", "fix": "Fix", "wallpaper": "Wallpaper Picker",
           "search": "Search results"}
 QUIT_AFTER = {"installer", "checkdeps", "network", "gtk", "folder", "polycfg", "powermenu", "apps", "windows"}
@@ -29,6 +29,7 @@ SEARCH_INDEX = [
     ('Wi-Fi & Networks', 'Adapters, wireless networks and saved connections', 'wifi wi-fi wireless network networks internet ethernet adapter connection loopback', 'network', 'network'),
     ('Bluetooth devices', 'Power, pairing, trusted and connected devices', 'bluetooth bt devices pair pairing connect disconnect scan discover headphones mouse keyboard blueman', 'bluetooth', 'bluetooth'),
     ('Audio devices', 'Speakers, microphones, volume and mute', 'audio sound speaker speakers output input microphone mic volume mute pulse pipewire', 'audio', 'audio'),
+    ('Display scaling', 'Make text and the interface larger (DPI)', 'scale scaling dpi zoom hidpi text size larger bigger display', 'display', 'scale'),
     ('Display layout', 'Monitors, resolution, refresh rate and position', 'display monitor monitors screen resolution refresh rate hz layout arrangement xrandr', 'display', 'display'),
     ('Mouse & touchpad', 'Pointer speed, acceleration, tapping and scrolling', 'mouse touchpad trackpad pointer speed acceleration natural scrolling tap click left handed', 'input', 'input'),
     ('Cursor theme and size', 'Change pointer appearance and scale', 'cursor cursors pointer theme themes size scale small large', 'appearance', 'cursor'),
@@ -73,7 +74,7 @@ box, eventbox, stack, viewport, flowbox, flowboxchild, scrolledwindow {{ backgro
 .header {{ border-bottom: 1px solid {c['bg-alt']}; }}
 .bar {{ background: {c['blue']}; min-width: 4px; border-radius: 2px; }}
 .kicker {{ color: {c['blue']}; font-size: 11px; letter-spacing: 1.3px; }}
-.title {{ font-size: 17px; }}  .big {{ font-size: 26px; }}  expander title {{ padding: 6px 0; }}  expander title label {{ color: {c['fg-alt']}; }}  .dim {{ color: {c['fg-alt']}; }}  .accent {{ color: {c['blue']}; }}  .bad {{ color: {c['red']}; }}
+.title {{ font-size: 15px; color: {c['fg-alt']}; }}  .big {{ font-size: 26px; }}  expander title {{ padding: 6px 0; }}  expander title label {{ color: {c['fg-alt']}; }}  .dim {{ color: {c['fg-alt']}; }}  .accent {{ color: {c['blue']}; }}  .bad {{ color: {c['red']}; }}
 .sidebar {{ border-right: 1px solid {c['bg-alt']}; }}
 entry {{ background: transparent; border: 1px solid {c['bg-alt']}; border-radius: 8px; padding: 10px 12px; }}
 entry:focus {{ border-color: {c['blue']}; }}
@@ -197,10 +198,9 @@ class ControlCenter(Gtk.Window):
 
     def build_header(self):
         box = Gtk.Box(); box.get_style_context().add_class("header")
-        bar = Gtk.Box(); bar.get_style_context().add_class("bar"); bar.set_margin_start(18); bar.set_size_request(4, 20); bar.set_valign(Gtk.Align.CENTER); box.set_size_request(-1, 48)
-        box.pack_start(bar, False, False, 0)
-        box.pack_start(label("Wallpaper" if self.only else "Control Center", "title"), False, False, 14)
-        box.pack_start(label("Pick a background image" if self.only else self.distro, "dim"), False, False, 0)
+        box.set_size_request(-1, 40)
+        title = label("Wallpaper" if self.only else "Control Center", "title"); title.set_margin_start(24)
+        box.pack_start(title, False, False, 0)
         close = Gtk.Button(label="\u00d7")
         close.set_tooltip_text("Close")
         close.set_relief(Gtk.ReliefStyle.NONE)

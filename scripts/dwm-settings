@@ -81,6 +81,20 @@ def apply_look():
         d = HOME / ".icons/default"; d.mkdir(parents=True, exist_ok=True)
         (d / "index.theme").write_text(f"[Icon Theme]\nInherits={s['cursor']}\n")
 
+def merge_xres(values):
+    """Write keys to ~/.Xresources (keeping the rest) and load them into the running session."""
+    f = HOME / ".Xresources"
+    old = [l for l in (f.read_text().splitlines() if f.exists() else []) if l.split(":")[0] not in values]
+    f.write_text("\n".join(old + [f"{k}: {v}" for k, v in values.items()]) + "\n")
+    if shutil.which("xrdb"): sp.run(["xrdb", "-nocpp", "-merge"], input="".join(f"{k}: {v}\n" for k, v in values.items()), text=True)
+
+SCALES = [100, 110, 125, 150, 175, 200]
+
+def apply_scale():
+    """Interface scaling on X11 = the font DPI (Xft.dpi): GTK and most apps, and the bar, follow it."""
+    pct = int(load().get("scale", 100))
+    merge_xres({"Xft.dpi": 96 * pct // 100})
+
 def apply_clock():
     f = CFG / "polybar/themes/minimal/modules/date.ini"
     if "clock" in load() and f.is_file():
@@ -207,6 +221,11 @@ def page(name):
                 row(f"pa:default:{kind}:{n}", f"{title}: {d['description']}", "Muted" if d["mute"] else vol, n == default,
                     [("-", f"pa:vol:{kind}:{n}:-5%"), ("+", f"pa:vol:{kind}:{n}:+5%"), ("mute", f"pa:mute:{kind}:{n}")])
         row("pavu", "Volume control", "pavucontrol")
+    elif name == "scale":
+        cur = int(s.get("scale", 100))
+        for p in SCALES:
+            row(f"set:scale:{p}", f"{p}%", f"{96 * p // 100} DPI" + ("  (default)" if p == 100 else ""), p == cur)
+        row("-", "Applies to apps you open afterwards; restart running apps to see it everywhere.", "", "header")
     elif name == "clock":
         import time
         for i, f in enumerate(CLOCKS):
@@ -229,6 +248,7 @@ def do(ident):
         if key == "clock": save(key, CLOCKS[int(v)]); apply_clock(); polybar()
         elif key in ("cursor", "icons"): save(key, v); apply_look()
         elif key == "csize": save(key, int(v)); apply_look()
+        elif key == "scale": save(key, int(v)); apply_scale(); polybar()
         else: save(key, float(v) if key == "accel" else int(v)); apply_input()
     elif kind == "wifi": run("nmcli", "radio", "wifi", rest)
     elif kind == "join" and run("nmcli", "device", "wifi", "connect", rest, t=30).returncode:
@@ -252,4 +272,4 @@ def do(ident):
 if __name__ == "__main__":
     if sys.argv[1] == "page": page(sys.argv[2])
     elif sys.argv[1] == "do": do(sys.argv[2])
-    else: add_theme(); apply_look(); apply_clock(); apply_input()
+    else: add_theme(); apply_scale(); apply_look(); apply_clock(); apply_input()

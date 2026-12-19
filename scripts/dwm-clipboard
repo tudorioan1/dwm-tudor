@@ -1,27 +1,40 @@
-#!/bin/sh
-# Starts CopyQ and makes the clipboard survive closing the app you copied from: X11 empties
-# the clipboard when its owner exits, so CopyQ puts its newest history item back.
-command -v copyq >/dev/null 2>&1 || exit 0
-pgrep -u "$(id -u)" -x copyq >/dev/null || env -u QT_QPA_PLATFORMTHEME copyq >/dev/null 2>&1 &
+#!/usr/bin/env python3
+"""Keeps the clipboard alive after the program you copied from is closed.
 
-i=0
-until copyq eval '1' >/dev/null 2>&1; do
-    i=$((i + 1)); [ "$i" -lt 30 ] || exit 1
-    sleep 0.5
-done
+X11 has no clipboard storage: when the owner exits, the text is gone. This small daemon
+(xclip only) remembers the last copied text and puts it back when the clipboard is left
+without an owner. Text only; images and other formats are not kept."""
+import fcntl, os, subprocess, sys, time
 
-# Saved as a CopyQ command (Commands window, F6). Added once; your other commands are kept.
-copyq eval - <<'JS'
-var name = 'Keep clipboard after the source app closes'
-var all = commands()
-if (!all.some(function (c) { return c.name == name })) {
-    all.push({ name: name, isScript: true, cmd: [
-        'copyq:',
-        'var changed = onClipboardChanged',
-        'onClipboardChanged = function () {',
-        '    if (!hasData() && size()) select(0)',
-        '    else changed()',
-        '}'].join('\n') })
-    setCommands(all)
-}
-JS
+POLL = 0.4
+LOCK = f"{os.environ.get('XDG_RUNTIME_DIR') or '/tmp'}/dwm-clipboard-{os.getuid()}.lock"
+
+def xclip(*args, data=None):
+    try:
+        return subprocess.run(["xclip", "-selection", "clipboard", *args], input=data, capture_output=True, timeout=3)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+def main():
+    lock = open(LOCK, "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return                                  # already running
+    last = b""
+    while True:
+        r = xclip("-o")
+        if r and r.returncode == 0:
+            if r.stdout:
+                last = r.stdout                 # new text: remember it
+        elif last:
+            t = xclip("-o", "-t", "TARGETS")
+            if t and t.returncode != 0:         # nobody owns the clipboard any more: put the text back
+                xclip("-i", data=last)
+        time.sleep(POLL)
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit(0)

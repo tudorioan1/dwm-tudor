@@ -24,13 +24,15 @@ if [ -z "${QT_QPA_PLATFORMTHEME:-}" ]; then
     fi
 fi
 
+# Font DPI / scaling chosen in the Control Center (loaded before any app starts)
+[ -f "$HOME/.Xresources" ] && command -v xrdb >/dev/null 2>&1 && xrdb -merge "$HOME/.Xresources"
+
 # ~/.xprofile: monitor settings saved by the Control Center, plus anything you add yourself.
 # startx never reads this file (some display managers do, so keep its commands safe to run twice).
 [ -f "$HOME/.xprofile" ] && . "$HOME/.xprofile"
 
-# Clipboard manager: keeps what you copy after the source app is closed. Started a few
-# seconds late so polybar's tray exists (and without the Qt theme, like flameshot).
-command -v dwm-clipboard >/dev/null 2>&1 && (sleep 5; exec dwm-clipboard) >/dev/null 2>&1 &
+# Clipboard keeper (xclip): text you copy stays pasteable after the source app is closed.
+command -v dwm-clipboard >/dev/null 2>&1 && dwm-clipboard >/dev/null 2>&1 &
 
 # Saved Control Center choices: input devices, cursor, icons, clock
 command -v dwm-settings >/dev/null 2>&1 && (sleep 2; exec dwm-settings apply) >/dev/null 2>&1 &
