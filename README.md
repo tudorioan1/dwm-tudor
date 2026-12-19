@@ -90,7 +90,6 @@ All three are optional: press <kbd>Enter</kbd> for yes, <kbd>n</kbd> for no. Not
 
 My roadmap for this setup.
 
-- [x] Repairing the openSUSE installer (I don't have the necessary time to do that now, so the openSUSE installer is not coming soon...)
 - [x] Improving the control center with more features
 - [x] Clean the code a little bit
 
