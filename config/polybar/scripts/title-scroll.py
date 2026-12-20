@@ -1,39 +1,79 @@
 #!/usr/bin/env python3
-"""Active window title for polybar. Titles longer than WIDTH characters scroll slowly
-to the end (pausing at both ends); shorter ones are shown as they are."""
-import subprocess, sys, time
+"""Show the focused window title in Polybar.
 
-WIDTH = 40        # characters shown
-STEP = 0.3        # seconds per character while scrolling
-PAUSE = 2.5       # seconds to rest at the start and at the end
+Titles up to WIDTH characters are shown unchanged. Longer titles scroll one
+character at a time: an ellipsis marks hidden text and disappears once the
+remaining tail (including the final character) fits in the display.
+"""
+import subprocess
+import sys
+import time
+
+WIDTH = 40       # maximum displayed characters
+STEP = 0.3       # seconds between scroll steps
+PAUSE = 2.5      # pause at the beginning and end
+ELLIPSIS = "..."
+
 
 def title():
     try:
-        t = subprocess.run(["xdotool", "getactivewindow", "getwindowname"], capture_output=True, text=True, timeout=2).stdout.strip()
+        result = subprocess.run(
+            ["xdotool", "getactivewindow", "getwindowname"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+        value = result.stdout.strip()
     except (OSError, subprocess.TimeoutExpired):
-        t = ""
-    return (t or "Desktop").replace("%{", "% {")   # polybar would read %{...} as a format tag
+        value = ""
+
+    # Prevent a window title from being interpreted as Polybar formatting.
+    return (value or "Desktop").replace("%{", "% {")
+
+
+def visible_title(value, position):
+    remaining = value[position:]
+    if len(remaining) > WIDTH:
+        return remaining[: WIDTH - len(ELLIPSIS)] + ELLIPSIS
+    return remaining
+
 
 def main():
-    last, pos, hold = None, 0, 0.0
+    last_title = None
+    position = 0
+    hold = 0.0
+
     while True:
-        t = title()
-        if t != last:
-            last, pos, hold = t, 0, PAUSE
-        if len(t) <= WIDTH:
-            out = t
+        current_title = title()
+        if current_title != last_title:
+            last_title = current_title
+            position = 0
+            hold = PAUSE
+
+        if len(current_title) <= WIDTH:
+            output = current_title
         else:
-            out = t[pos:pos + WIDTH]
+            output = visible_title(current_title, position)
+            final_position = len(current_title) - WIDTH
+
             if hold > 0:
-                hold -= STEP
-            elif pos < len(t) - WIDTH:
-                pos += 1
-            else:                       # reached the end: rest, then start over
-                last_hold = PAUSE
-                print(out, flush=True); time.sleep(last_hold); last, pos, hold = None, 0, 0.0
+                hold = max(0.0, hold - STEP)
+            elif position < final_position:
+                position += 1
+            else:
+                # The complete final WIDTH characters are visible, including
+                # the title's last character. Pause before restarting.
+                print(output, flush=True)
+                time.sleep(PAUSE)
+                last_title = None
+                position = 0
+                hold = 0.0
                 continue
-        print(out, flush=True)
+
+        print(output, flush=True)
         time.sleep(STEP)
+
 
 if __name__ == "__main__":
     try:
