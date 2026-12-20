@@ -88,9 +88,6 @@ def page(name):
         for n, o in state.items():
             info = f"{o['mode']} @ {o['rate']} Hz" if o["on"] else "Off"
             row(f"page:out:{n}", n, info + (" (primary)" if o["primary"] else ""))
-        try: pct = json.loads((Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "dwm-tudor/settings.json").read_text()).get("scale", 100)
-        except (OSError, ValueError): pct = 100
-        row("page:scale", "Scaling", f"{pct}%")
         return
     o = state[out]
     others = [n for n, x in state.items() if n != out and x["on"]]

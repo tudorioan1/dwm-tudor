@@ -20,7 +20,7 @@ SECTIONS = [("health", "System Health", "Checks and fixes"), ("actions", "Quick 
             ("audio", "Audio", "Outputs, inputs, volume"), ("power", "Power", "Sleep, lock, screen"),
             ("appearance", "Appearance", "Theme, clock, cursor"), ("defaults", "Default Apps", "mimeapps.list"),
             ("keys", "Keybindings", "Shortcuts"), ("info", "System Info", "About this machine")]
-TITLES = {"scale": "Scaling", "themes": "Select Theme", "bar": "Bar Widgets", "clock": "Clock Format", "cursor": "Cursor", "icons": "Icon Theme",
+TITLES = {"themes": "Select Theme", "bar": "Bar Widgets", "clock": "Clock Format", "cursor": "Cursor", "icons": "Icon Theme",
           "sleep": "Sleep Timer", "screen": "Turn Screen Off", "lock": "Auto Lock", "fix": "Fix", "wallpaper": "Wallpaper Picker",
           "search": "Search results"}
 QUIT_AFTER = {"installer", "checkdeps", "network", "gtk", "folder", "polycfg", "powermenu", "apps", "windows"}
@@ -29,7 +29,6 @@ SEARCH_INDEX = [
     ('Wi-Fi & Networks', 'Adapters, wireless networks and saved connections', 'wifi wi-fi wireless network networks internet ethernet adapter connection loopback', 'network', 'network'),
     ('Bluetooth devices', 'Power, pairing, trusted and connected devices', 'bluetooth bt devices pair pairing connect disconnect scan discover headphones mouse keyboard blueman', 'bluetooth', 'bluetooth'),
     ('Audio devices', 'Speakers, microphones, volume and mute', 'audio sound speaker speakers output input microphone mic volume mute pulse pipewire', 'audio', 'audio'),
-    ('Display scaling', 'Make text and the interface larger (DPI)', 'scale scaling dpi zoom hidpi text size larger bigger display', 'display', 'scale'),
     ('Display layout', 'Monitors, resolution, refresh rate and position', 'display monitor monitors screen resolution refresh rate hz layout arrangement xrandr', 'display', 'display'),
     ('Mouse & touchpad', 'Pointer speed, acceleration, tapping and scrolling', 'mouse touchpad trackpad pointer speed acceleration natural scrolling tap click left handed', 'input', 'input'),
     ('Cursor theme and size', 'Change pointer appearance and scale', 'cursor cursors pointer theme themes size scale small large', 'appearance', 'cursor'),
