@@ -429,7 +429,7 @@ page() {
             row picom "Restart Picom"
             row dunst "Restart Dunst"
             row polybar "Restart Polybar"
-            row wallpaper "Reload Wallpaper" "Random image from ~/Pictures/backgrounds"
+            row randomwall "Reload Wallpaper" "Random image from ~/Pictures/backgrounds"
             row compositor "Toggle Compositor"
             row network "Restart NetworkManager" "Asks for your password"
             row checkdeps "Run Dependency Check"
@@ -449,7 +449,7 @@ page() {
             row page:cursor "Cursor Theme and Size"
             row page:icons "Icon Theme"
             row picker "Wallpaper Picker"
-            row wallpaper "Randomize Wallpaper"
+            row randomwall "Randomize Wallpaper" "Random image from ~/Pictures/backgrounds"
             row folder "Open Wallpaper Folder"
             row polycfg "Edit Polybar Config"
             row gtk "GTK Theme Settings" ;;
@@ -524,7 +524,9 @@ act() {
         dunst)      pkill -x dunst || true; sleep 0.3; setsid dunst & sleep 0.3; notify "Dunst restarted" ;;
         polybar)    setsid "$POLYBAR_DIR/launch.sh" & ;;
         compositor) if pkill -x picom; then notify "Compositor stopped"; else start_picom; notify "Compositor started"; fi ;;
-        wallpaper)  feh --randomize --bg-fill "$BG_DIR"/* && notify "Wallpaper randomized" || notify "Failed to set wallpaper" ;;
+        randomwall) pick="$(find "$BG_DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.bmp' \) 2>/dev/null | shuf -n 1)"
+                    if [ -n "$pick" ] && feh --bg-fill "$pick"; then notify "Wallpaper changed" "$(basename "$pick")"
+                    else notify "No wallpaper set" "No images found in ~/Pictures/backgrounds"; fi ;;
         network)    spawn_terminal bash -c "sudo systemctl restart NetworkManager && echo 'NetworkManager restarted'; sleep 2" ;;
         checkdeps)  run_check_deps ;;
         installer)  run_installer ;;
