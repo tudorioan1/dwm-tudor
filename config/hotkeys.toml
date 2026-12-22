@@ -78,7 +78,7 @@ keys = [
   { mod="SUPER",            key="e",       desc="File manager",            func="spawn",       cmd="$filebrowser" },
   { mod="SUPER",            key="slash",   desc="Keybinds cheatsheet",     func="spawn",       cmd="dwm-keybinds" },
   { mod="SUPER",            key="F1",      desc="dwm Control center",      func="spawn",       cmd="dwm-controlcenter" },
-  { mod="SUPER",            key="F2",      desc="dwm Wallpaper Picker",    func="spawn",       cmd="~/.config/quickshell/wallpaper-picker/toggle.sh" },
+  { mod="SUPER",            key="F2",      desc="dwm Wallpaper Picker",    func="spawn",       cmd="dwm-wallpaper-picker" },
   # ── Volume  (no modifier — press the media key directly) ─────────────────────
   { mod="",                 key="XF86AudioRaiseVolume",   desc="Volume up",     func="spawn",  cmd="changevolume up" },
   { mod="",                 key="XF86AudioLowerVolume",   desc="Volume down",   func="spawn",  cmd="changevolume down" },
@@ -127,7 +127,7 @@ keys = [
   { mod="SUPER CTRL",       key="q",       desc="Power menu",              func="spawn",       cmd="$HOME/.config/rofi/powermenu.sh" },
   { mod="SUPER CTRL SHIFT", key="r",       desc="Reboot",                  func="spawn",       cmd="systemctl reboot" },
   { mod="SUPER CTRL SHIFT", key="s",       desc="Suspend",                 func="spawn",       cmd="systemctl suspend" },
-  { mod="SUPER SHIFT", key="l",            desc="Lock",                    func="spawn",       cmd="dwm-lock --detach" },
+  { mod="SUPER CTRL",  key="l",            desc="Lock",                    func="spawn",       cmd="dwm-lock --detach" },
 ]
 
 # ── TAG BINDINGS ──────────────────────────────────────────────────────────────
@@ -146,8 +146,7 @@ tag_keys = [
   { key="4", tag=3 },
   { key="5", tag=4 },
   { key="6", tag=5 },
-  { key="5", tag=6 },
-]
+  ]
 
 # ── CUSTOM SHORTCUTS ──────────────────────────────────────────────────────────
 # Add your own below.  Uncomment, fill in the fields, and save.

@@ -161,7 +161,7 @@ To modify the keybinds, edit `~/.config/dwm-tudor/hotkeys.toml` (hot-reloading, 
 | <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> | Screenshot (Flameshot) |
 | <kbd>SUPER</kbd> + <kbd>Ctrl</kbd> + <kbd>Q</kbd> | Power menu |
 | <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>Q</kbd> | Quit dwm |
-| <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Lock session |
+| <kbd>SUPER</kbd> + <kbd>Ctrl</kbd> + <kbd>L</kbd> | Lock session |
 
 <kbd>SUPER</kbd> + <kbd>B</kbd> opens your default web browser and <kbd>SUPER</kbd> + <kbd>E</kbd> your default file manager, both read from `mimeapps.list`. Change them in Control Center -> Default Apps.
 

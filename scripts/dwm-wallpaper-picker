@@ -1,0 +1,4 @@
+#!/bin/sh
+# Opens/closes the wallpaper picker (SUPER+F2): the wallpaper page of the Control Center in its own window.
+pkill -u "$(id -u)" -f 'python3? .*dwm-controlcenter-ui --wallpaper' && exit 0
+exec dwm-controlcenter-ui --wallpaper
