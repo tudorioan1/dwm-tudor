@@ -255,14 +255,77 @@ fi
 
 # If not invoked by rofi, launch rofi with this script as the mode handler
 if [ -z "${ROFI_RETV+x}" ]; then
-    # window height follows the number of entries (about 49px each + 20px padding), so
-    # every option is visible without scrolling
-    # Uptime line at the bottom (read when the menu opens)
+    # Keep the power menu compact, but give its longest label ("Shut down")
+    # enough room.  gnomio.rasi is designed for the much wider app launcher,
+    # so explicitly override its large window/mainbox/element padding here.
+    # The palette is still inherited from the currently selected Rofi theme.
     up=$(awk '{ s = int($1); d = int(s / 86400); h = int(s % 86400 / 3600); m = int(s % 3600 / 60)
-                printf "Up %s%s%dm", (d ? d "d " : ""), (d || h ? h "h " : ""), m }' /proc/uptime)
+                printf "Uptime %s%s%dm", (d ? d "d " : ""), (d || h ? h "h " : ""), m }' /proc/uptime)
+    theme_override=$(cat <<EOF
+window {
+    location: center;
+    anchor: center;
+    width: 200px;
+    margin: 0;
+    padding: 0;
+    border: 2px;
+    border-color: @accent;
+    border-radius: 14px;
+}
+mainbox {
+    margin: 0;
+    padding: 8px;
+    spacing: 4px;
+    children: [message, listview, textbox-uptime];
+}
+message {
+    padding: 8px 10px;
+    background-color: transparent;
+}
+textbox {
+    horizontal-align: 0.5;
+    text-color: @fg0;
+}
+textbox-uptime {
+    expand: false;
+    content: "$up";
+    padding: 6px 10px 2px 10px;
+    horizontal-align: 0.5;
+    text-color: @fg1;
+}
+listview {
+    margin: 0;
+    padding: 0;
+    spacing: 3px;
+    columns: 1;
+    lines: ${#show[@]};
+    fixed-height: true;
+    scrollbar: false;
+}
+element {
+    padding: 7px 10px;
+    border-radius: 8px;
+}
+element selected {
+    background-color: @accent-trans;
+    border-radius: 8px;
+}
+element-icon {
+    size: 18px;
+    padding: 0 8px 0 0;
+}
+element-text {
+    expand: true;
+    vertical-align: 0.5;
+}
+inputbar {
+    enabled: false;
+}
+EOF
+)
     exec rofi -show powermenu -modi "powermenu:$0" \
         -config "$HOME/.config/rofi/config.rasi" \
-        -theme-str "window { location: center; anchor: center; width: 200px; border: 2px solid; border-radius: 14px; margin: 0; } mainbox { margin: 0; spacing: 0; children: [message, listview, textbox-uptime]; } textbox-uptime { expand: false; content: \"$up\"; padding: 10px; horizontal-align: 0.5; text-color: @fg0; } message { padding: 10px; } textbox { horizontal-align: 0.5; text-color: @fg0; } listview { margin: 0; spacing: 0; lines: ${#show[@]}; fixed-height: true; scrollbar: false; } inputbar { enabled: false; }"
+        -theme-str "$theme_override"
 fi
 
 # Don't allow custom entries
