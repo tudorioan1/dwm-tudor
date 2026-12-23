@@ -3,9 +3,10 @@
 configuration {
   show-icons: true;
   icon-theme: "Papirus";
-  display-drun: "  ";
-  display-window: "﩯 ";
-  display-combi: "  ";
+  display-drun: "Applications";
+  display-run: "Run";
+  display-window: "Windows";
+  display-combi: "Applications";
 }
 
 @theme "themes/rofi-monochrome.rasi"
