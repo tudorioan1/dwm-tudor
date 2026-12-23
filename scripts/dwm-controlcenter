@@ -567,7 +567,7 @@ act() {
                 pgrep -u "$(id -u)" -x dwm-idle >/dev/null || setsid dwm-idle &
             fi ;;
         profile:*)  powerprofilesctl set "${1#profile:}" ;;
-        powermenu)  setsid "$CFG/rofi/powermenu.sh" & ;;
+        powermenu)  managed_spawn "$CFG/rofi/powermenu.sh" ;;
         sleep:*)    set_sleep_minutes "${1#sleep:}" ;;
         app:*)      IFS=: read -r _ cat id <<<"$1"; dwm-defaultapps set "$cat" "$id" ;;
     esac

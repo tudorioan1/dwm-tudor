@@ -293,7 +293,18 @@ class ControlCenter(Gtk.Window):
         ctx = box.get_style_context(); ctx.add_class("item")
         if state == "on": ctx.add_class("on")
         clickable = rid not in ("-", "")
-        if clickable: ev.get_style_context().add_class("click"); ev.connect("button-press-event", lambda w, e, i=rid: self.activate(i))
+        if clickable:
+            ev.get_style_context().add_class("click")
+            if rid == "powermenu":
+                # Make sure GTK receives the release event for this row.
+                ev.add_events(Gdk.EventMask.BUTTON_RELEASE_MASK)
+                # Launch only after the mouse button is released. Starting Rofi
+                # on button-press can send the same click's release into Rofi,
+                # immediately selecting its first action.
+                ev.connect("button-release-event",
+                           lambda w, e, i=rid: (self.activate(i) or True) if e.button == 1 else False)
+            else:
+                ev.connect("button-press-event", lambda w, e, i=rid: self.activate(i))
         box.pack_start(label(lab, "bad" if state == "bad" else "", ellipsize=True), True, True, 0)
         for b in [x for x in buttons.split("|") if x]:
             btn = Gtk.Button(label=b.split("=")[0]); btn.connect("clicked", lambda w, i=b.split("=", 1)[1]: self.activate(i)); box.pack_end(btn, False, False, 0)
@@ -334,10 +345,21 @@ class ControlCenter(Gtk.Window):
         if rid.startswith("page:"): self.open(rid[5:]); return
         if rid in ("picker", "wallpaper", "wallpaper-picker"): self.open("wallpaper"); return
         page = self.page
+        if rid == "powermenu":
+            # Hide the GTK window first so it cannot cover Rofi or reclaim
+            # focus. Delay the launch until the current mouse event is fully
+            # dispatched, then let the normal action path close this window.
+            self.hide()
+            GLib.timeout_add(160, self._start_action, rid, page)
+            return
+        self._start_action(rid, page)
+
+    def _start_action(self, rid, page):
         def work():
             subprocess.run(["dwm-controlcenter", "do", rid], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             GLib.idle_add(self.after_action, rid, page)
         threading.Thread(target=work, daemon=True).start()
+        return False
 
     def after_action(self, rid, page):
         if rid in QUIT_AFTER: self.destroy(); return
