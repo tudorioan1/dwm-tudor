@@ -52,9 +52,13 @@ command -v dwm-settings >/dev/null 2>&1 && (sleep 2; exec dwm-settings apply) >/
 # Wallpaper (does not need to block DWM startup).
 feh --randomize --bg-fill ~/Pictures/backgrounds/* 2>/dev/null &
 
-# Compositor. Do NOT use -b/--daemon: it would detach from the DWM-owned
-# process group and could remain active after switching to another desktop.
-picom --config ~/.config/picom/picom.conf 2>/dev/null &
+# Compositor. The Control Center stores a persistent opt-out marker when the
+# user disables rounding/animations. Do NOT use -b/--daemon: Picom must remain
+# in the DWM-owned process group so it is stopped cleanly when the session ends.
+PICOM_DISABLED_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/dwm-tudor/picom-disabled"
+if [ ! -e "$PICOM_DISABLED_FILE" ]; then
+    picom --config "${XDG_CONFIG_HOME:-$HOME/.config}/picom/picom.conf" 2>/dev/null &
+fi
 
 # Notification daemon
 dunst 2>/dev/null &

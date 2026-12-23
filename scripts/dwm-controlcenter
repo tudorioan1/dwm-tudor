@@ -22,6 +22,7 @@ DWM_TITUS_DIR="$HOME/.local/share/dwm-tudor"
 POLYBAR_DIR="$HOME/.config/polybar"
 ROFI_DIR="$HOME/.config/rofi"
 BG_DIR="$HOME/Pictures/backgrounds"
+PICOM_DISABLED_FILE="$CFG/dwm-tudor/picom-disabled"
 
 # Background services started here belong to the same supervised group as autostart.sh.
 managed_spawn() {
@@ -37,8 +38,26 @@ managed_kill() {
     if [[ -n "${DWM_AUTOSTART_PGID:-}" ]]; then
         pkill -g "$DWM_AUTOSTART_PGID" -x "$name" 2>/dev/null
     else
-        pkill -x "$name" 2>/dev/null
+        # Never kill a same-named daemon from XFCE or another desktop session.
+        return 1
     fi
+}
+
+picom_disabled() {
+    [[ -e "$PICOM_DISABLED_FILE" ]]
+}
+
+picom_running_in_session() {
+    [[ -n "${DWM_AUTOSTART_PGID:-}" ]] &&
+        pgrep -g "$DWM_AUTOSTART_PGID" -x picom >/dev/null 2>&1
+}
+
+require_managed_session() {
+    if [[ -z "${DWM_AUTOSTART_PGID:-}" ]] || ! command -v dwm-session-spawn >/dev/null 2>&1; then
+        notify "Cannot manage Picom" "A managed dwm-tudor session is required; other desktop compositors were left untouched."
+        return 1
+    fi
+    return 0
 }
 
 # ── Terminal detection ───────────────────────────────────
@@ -448,11 +467,16 @@ page() {
         actions)
             row apps "Applications" "App launcher"
             row windows "Window Overview" "Switch between open windows"
-            row picom "Restart Picom"
+            if picom_disabled; then
+                row picom "Restart Picom" "Currently disabled; enable it below first"
+                row compositor "Turn on rounding and animations (Picom)" "Picom is off; enable it now and at next login"
+            else
+                row picom "Restart Picom"
+                row compositor "Turn off rounding and animations (Picom)" "Disable Picom now and on future logins" on
+            fi
             row dunst "Restart Dunst"
             row polybar "Restart Polybar"
             row randomwall "Reload Wallpaper" "Random image from ~/Pictures/backgrounds"
-            row compositor "Toggle Compositor"
             row network "Restart NetworkManager" "Asks for your password"
             row checkdeps "Run Dependency Check"
             row installer "Install Missing Deps" ;;
@@ -531,7 +555,55 @@ page() {
     esac
 }
 
-start_picom() { managed_spawn picom --config "$CFG/picom/picom.conf"; }
+start_picom() {
+    local i
+    picom_disabled && return 1
+    require_managed_session || return 1
+    command -v picom >/dev/null 2>&1 || { notify "Picom is not installed"; return 1; }
+    managed_spawn picom --config "$CFG/picom/picom.conf"
+    # Wait until the compositor has actually appeared in the DWM service group.
+    for i in {1..30}; do
+        picom_running_in_session && return 0
+        sleep 0.1
+    done
+    notify "Picom did not start" "Check the Picom configuration or system log."
+    return 1
+}
+
+toggle_picom_effects() {
+    local tmp
+    require_managed_session || return 1
+    mkdir -p "${PICOM_DISABLED_FILE%/*}" || return 1
+
+    if picom_disabled; then
+        # Remove the persistent opt-out first, then start Picom inside the
+        # existing DWM-owned process group so it is still cleaned up at logout.
+        rm -f "$PICOM_DISABLED_FILE" || return 1
+        if ! start_picom; then
+            : > "$PICOM_DISABLED_FILE"
+            notify "Could not enable Picom" "The disabled preference was kept."
+            return 1
+        fi
+        notify "Rounding and animations enabled" "Picom is running and will start automatically next login."
+    else
+        # The marker is checked by autostart.sh and resume-hook.sh, so Picom
+        # stays off now, after resume, and on every future DWM login.
+        tmp="${PICOM_DISABLED_FILE}.tmp.$$"
+        printf 'disabled\n' > "$tmp" && mv -f "$tmp" "$PICOM_DISABLED_FILE" || { rm -f "$tmp"; return 1; }
+        if picom_running_in_session; then
+            managed_kill picom || true
+            for _ in {1..20}; do
+                picom_running_in_session || break
+                sleep 0.1
+            done
+            # A compositor that ignores SIGTERM must not leak into another desktop.
+            if picom_running_in_session; then
+                pkill -KILL -g "$DWM_AUTOSTART_PGID" -x picom 2>/dev/null || true
+            fi
+        fi
+        notify "Rounding and animations disabled" "Picom was stopped and removed from DWM autostart."
+    fi
+}
 
 act() {
     case "$1" in
@@ -542,10 +614,11 @@ act() {
             mkdir -p "${f%/*}"; touch "$f"
             if grep -qx "$t" "$f"; then sed -i "/^$t\$/d" "$f"; else echo "$t" >> "$f"; fi
             managed_spawn "$POLYBAR_DIR/launch.sh" ;;
-        picom)      managed_kill picom || true; sleep 0.3; start_picom; notify "Picom restarted" ;;
+        picom)      if picom_disabled; then notify "Picom is disabled" "Turn it back on in Quick Actions first";
+                    elif require_managed_session; then managed_kill picom || true; sleep 0.3; start_picom && notify "Picom restarted"; fi ;;
         dunst)      managed_kill dunst || true; sleep 0.3; managed_spawn dunst; sleep 0.3; notify "Dunst restarted" ;;
         polybar)    managed_spawn "$POLYBAR_DIR/launch.sh" ;;
-        compositor) if managed_kill picom; then notify "Compositor stopped"; else start_picom; notify "Compositor started"; fi ;;
+        compositor) toggle_picom_effects ;;
         randomwall) pick="$(find "$BG_DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.bmp' \) 2>/dev/null | shuf -n 1)"
                     if [ -n "$pick" ] && feh --bg-fill "$pick"; then notify "Wallpaper changed" "$(basename "$pick")"
                     else notify "No wallpaper set" "No images found in ~/Pictures/backgrounds"; fi ;;

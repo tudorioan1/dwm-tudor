@@ -20,6 +20,9 @@ restart_picom() {
     local pid i session_pgid
     local -a args=()
 
+    # Respect the persistent Control Center opt-out across suspend/resume.
+    [ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/dwm-tudor/picom-disabled" ] || return 0
+
     # Restrict the restart to this DWM autostart process group. Never kill a
     # compositor belonging to another desktop session of the same user.
     session_pgid="$(ps -o pgid= -p "$$" 2>/dev/null | tr -d '[:space:]')"
