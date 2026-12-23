@@ -9,17 +9,18 @@
   spacing: 0;
 }
 
+/* names shown as the title of the popup */
 configuration {
   drun {
-    display-name: "";
+    display-name: "Applications";
   }
 
   run {
-    display-name: "";
+    display-name: "Run";
   }
 
   window {
-    display-name: "";
+    display-name: "Windows";
   }
 }
 
