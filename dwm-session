@@ -1,8 +1,7 @@
 #!/bin/sh
 # dwm-session — shared entrypoint for both startx (.xinitrc) and a display
-# manager (dwm.desktop). Runs autostart.sh explicitly (instead of relying on
-# dwm's built-in autostart patch, which doesn't fire on every setup) and then
-# execs dwm.
+# manager (dwm.desktop). DWM starts and supervises autostart.sh itself so its
+# background services can be stopped cleanly when the window manager exits.
 #
 # Install this file to /usr/local/bin/dwm-session and:
 #   sudo chmod +x /usr/local/bin/dwm-session
@@ -28,16 +27,6 @@ fi
 # startx never reads this file (some display managers do, so keep its commands safe to run twice).
 [ -f "$HOME/.xprofile" ] && . "$HOME/.xprofile"
 
-# Clipboard keeper (xclip): text you copy stays pasteable after the source app is closed.
-command -v dwm-clipboard >/dev/null 2>&1 && dwm-clipboard >/dev/null 2>&1 &
-
-# Saved Control Center choices: input devices, cursor, icons, clock
-command -v dwm-settings >/dev/null 2>&1 && (sleep 2; exec dwm-settings apply) >/dev/null 2>&1 &
-
-AUTOSTART="${XDG_DATA_HOME:-$HOME/.local/share}/dwm-tudor/scripts/autostart.sh"
-
-if [ -x "$AUTOSTART" ]; then
-    "$AUTOSTART" &
-fi
-
+# DWM's runautostart() starts the installed autostart script in its own
+# process group and cleanup() terminates that group before DWM exits.
 exec dwm

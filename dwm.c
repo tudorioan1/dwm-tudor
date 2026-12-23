@@ -37,6 +37,7 @@
 #include <sys/wait.h>
 #include <sys/inotify.h>
 #include <sys/select.h>
+#include <sys/time.h>
 #include <X11/cursorfont.h>
 #include <X11/keysym.h>
 #include <X11/XF86keysym.h>
@@ -244,6 +245,7 @@ static void resizemouse(const Arg *arg);
 static void restack(Monitor *m);
 static void run(void);
 static void runautostart(void);
+static void stopautostart(void);
 static void scan(void);
 static void scantray(void);
 static int sendevent(Client *c, Atom proto);
@@ -263,10 +265,10 @@ static void setup(void);
 static void setviewport(void);
 static void seturgent(Client *c, int urg);
 static void sigchld(int unused);
+static void sigterm_handler(int sig);
 static void showhide(Client *c);
 static void sigstatusbar(const Arg *arg);
 static void spawn(const Arg *arg);
-static void spawnbar();
 static int swallow(Client *p, Client *c);
 static Client *swallowingclient(Window w);
 static void tag(const Arg *arg);
@@ -346,6 +348,8 @@ static void (*handler[LASTEvent]) (XEvent *) = {
 };
 static Atom wmatom[WMLast], netatom[NetLast];
 static int running = 1;
+/* Process-group leader for services started by scripts/autostart.sh. */
+static pid_t autostart_pid = 0;
 static Cur *cursor[CurLast];
 static Clr **scheme;
 static Display *dpy;
@@ -383,6 +387,7 @@ static char          toml_themes_path[PATH_MAX];
 static char          toml_rules_path[PATH_MAX];
 /* Pending reload flag set by SIGUSR1 */
 static volatile sig_atomic_t sig_reload_pending = 0;
+static volatile sig_atomic_t sigterm_pending = 0;
 /* Arena allocator for TOML-loaded spawn argv data */
 #define TOML_ARENA_CAP 65536u
 static char   toml_arena_buf[TOML_ARENA_CAP];
@@ -703,6 +708,11 @@ cleanup(void)
 	Monitor *m;
 	Layout foo = { "", NULL };
 	size_t i;
+
+	/* Stop DWM-owned background services before handing the display to another WM. */
+	stopautostart();
+	if (dpy)
+		XDeleteProperty(dpy, root, XInternAtom(dpy, "DWM_AUTOSTARTED", False));
 
 	selmon->lt[selmon->sellt] = &foo;
 	for (m = mons; m; m = m->next)
@@ -2203,16 +2213,17 @@ run(void)
 	XEvent ev;
 	int x11_fd = ConnectionNumber(dpy);
 	fd_set rfds;
+	struct timeval timeout;
 
 	XSync(dpy, False);
-	while (running) {
+	while (running && !sigterm_pending) {
 		/* Drain all pending X events */
 		while (XPending(dpy)) {
 			XNextEvent(dpy, &ev);
 			if (handler[ev.type])
 				handler[ev.type](&ev);
 		}
-		if (!running) break;
+		if (!running || sigterm_pending) break;
 
 		/* Handle SIGUSR1-triggered reload */
 		if (sig_reload_pending) {
@@ -2228,7 +2239,10 @@ run(void)
 			if (inotify_fd > maxfd) maxfd = inotify_fd;
 		}
 
-		if (select(maxfd + 1, &rfds, NULL, NULL, NULL) < 0) {
+		/* A bounded wait also catches termination signals arriving just before select(). */
+		timeout.tv_sec = 1;
+		timeout.tv_usec = 0;
+		if (select(maxfd + 1, &rfds, NULL, NULL, &timeout) < 0) {
 			if (errno == EINTR) continue; /* interrupted by signal */
 			break;
 		}
@@ -2317,17 +2331,94 @@ runautostart(void)
 	}
 
 	if (access(path, X_OK) == 0) {
-		pid_t pid = fork();
-		if (pid == 0) {
-			setsid();
-			execl(path, path, (char *)NULL);
-			_exit(127);
+		int ready[2];
+		if (pipe(ready) == 0) {
+			pid_t pid = fork();
+			if (pid == 0) {
+				char started = '1';
+				close(ready[0]);
+				/* Give autostart its own process group in this session. This lets
+				 * DWM-owned service restarts join the group without affecting apps. */
+				if (setpgid(0, 0) < 0)
+					_exit(127);
+				{
+					char pgid[32];
+					snprintf(pgid, sizeof(pgid), "%ld", (long)getpid());
+					setenv("DWM_AUTOSTART_PGID", pgid, 1);
+				}
+				(void)write(ready[1], &started, 1);
+				close(ready[1]);
+				execl(path, path, (char *)NULL);
+				_exit(127);
+			} else if (pid > 0) {
+				char started = 0;
+				ssize_t n;
+				close(ready[1]);
+				autostart_pid = pid;
+				do {
+					n = read(ready[0], &started, 1);
+				} while (n < 0 && errno == EINTR);
+				close(ready[0]);
+				if (n != 1) {
+					autostart_pid = 0;
+				} else {
+					char pgid[32];
+					snprintf(pgid, sizeof(pgid), "%ld", (long)pid);
+					setenv("DWM_AUTOSTART_PGID", pgid, 1);
+				}
+			} else {
+				close(ready[0]);
+				close(ready[1]);
+			}
 		}
-		/* parent returns immediately — dwm is not blocked by autostart */
+		/* parent returns immediately after the child has joined its own process group */
 	}
 
 	free(pathpfx);
 	free(path);
+}
+
+/*
+ * Stop only the process group created for autostart.sh. Background services
+ * restarted by DWM helpers can join this group via DWM_AUTOSTART_PGID, while
+ * applications launched from normal keybindings remain outside it.
+ */
+void
+stopautostart(void)
+{
+	int i, status, leader_reaped = 0, group_alive = 1;
+	pid_t child;
+	pid_t pgid = autostart_pid;
+
+	if (pgid <= 0)
+		return;
+
+	/* Stop every process started by autostart and its managed service helpers. */
+	if (kill(-pgid, SIGTERM) < 0 && errno == ESRCH)
+		group_alive = 0;
+
+	/* Give daemons a moment to release sockets, tray ownership and locks. */
+	for (i = 0; group_alive && i < 30; i++) {
+		if (!leader_reaped) {
+			child = waitpid(pgid, &status, WNOHANG);
+			if (child == pgid || (child < 0 && errno == ECHILD))
+				leader_reaped = 1;
+		}
+		if (kill(-pgid, 0) < 0 && errno == ESRCH) {
+			group_alive = 0;
+			break;
+		}
+		usleep(100000);
+	}
+
+	/* A stubborn child must not leak into the next desktop session. */
+	if (group_alive)
+		kill(-pgid, SIGKILL);
+	if (!leader_reaped) {
+		while (waitpid(pgid, &status, 0) < 0 && errno == EINTR)
+			;
+	}
+	autostart_pid = 0;
 }
 
 void
@@ -2662,6 +2753,14 @@ sigusr1_handler(int sig)
 {
 	(void)sig;
 	sig_reload_pending = 1;
+}
+
+/* Turn a session logout/termination signal into an orderly DWM exit. */
+static void
+sigterm_handler(int sig)
+{
+	(void)sig;
+	sigterm_pending = 1;
 }
 
 static void *
@@ -3333,13 +3432,14 @@ setup(void)
 		|LeaveWindowMask|StructureNotifyMask|PropertyChangeMask;
 	XChangeWindowAttributes(dpy, root, CWEventMask|CWCursor, &wa);
 	XSelectInput(dpy, root, wa.event_mask);
-	/* Install SIGUSR1 handler and load TOML configs before grabbing keys */
+	/* Install signal handlers before loading config and entering the event loop. */
 	signal(SIGUSR1, sigusr1_handler);
+	signal(SIGTERM, sigterm_handler);
+	signal(SIGINT, sigterm_handler);
 	setup_inotify();
 	reload_config();
 	grabkeys();
 	focus(NULL);
-	spawnbar();
 }
 
 void
@@ -3468,12 +3568,6 @@ void
 spawn(const Arg *arg)
 {
 	posix_spawnp(NULL, ((char **)arg->v)[0], NULL, NULL, (char **)arg->v, environ);
-}
-
-void
-spawnbar()
-{
-	system("$HOME/.config/polybar/launch.sh");
 }
 
 void

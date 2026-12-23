@@ -23,6 +23,24 @@ POLYBAR_DIR="$HOME/.config/polybar"
 ROFI_DIR="$HOME/.config/rofi"
 BG_DIR="$HOME/Pictures/backgrounds"
 
+# Background services started here belong to the same supervised group as autostart.sh.
+managed_spawn() {
+    if [[ -n "${DWM_AUTOSTART_PGID:-}" ]] && command -v dwm-session-spawn &>/dev/null; then
+        dwm-session-spawn "$@" &
+    else
+        "$@" &
+    fi
+}
+
+managed_kill() {
+    local name="$1"
+    if [[ -n "${DWM_AUTOSTART_PGID:-}" ]]; then
+        pkill -g "$DWM_AUTOSTART_PGID" -x "$name" 2>/dev/null
+    else
+        pkill -x "$name" 2>/dev/null
+    fi
+}
+
 # ── Terminal detection ───────────────────────────────────
 detect_terminal() {
     for t in ghostty alacritty kitty st xterm; do
@@ -392,7 +410,11 @@ set_sleep_minutes() {
     else
         notify "Computer will sleep after $m minutes of inactivity"
     fi
-    if ! pgrep -u "$(id -u)" -x dwm-idle &>/dev/null; then
+    if [[ -n "${DWM_AUTOSTART_PGID:-}" ]]; then
+        if ! pgrep -g "$DWM_AUTOSTART_PGID" -x dwm-idle &>/dev/null; then
+            command -v dwm-idle &>/dev/null && managed_spawn dwm-idle
+        fi
+    elif ! pgrep -u "$(id -u)" -x dwm-idle &>/dev/null; then
         if command -v dwm-idle &>/dev/null; then
             setsid dwm-idle </dev/null >/dev/null 2>&1 &
             disown
@@ -509,7 +531,7 @@ page() {
     esac
 }
 
-start_picom() { setsid picom --config "$CFG/picom/picom.conf" -b & }
+start_picom() { managed_spawn picom --config "$CFG/picom/picom.conf"; }
 
 act() {
     case "$1" in
@@ -519,11 +541,11 @@ act() {
             f="$CFG/dwm-tudor/bar-hidden"; t="${1#bar:}"
             mkdir -p "${f%/*}"; touch "$f"
             if grep -qx "$t" "$f"; then sed -i "/^$t\$/d" "$f"; else echo "$t" >> "$f"; fi
-            setsid "$POLYBAR_DIR/launch.sh" & ;;
-        picom)      pkill -x picom || true; sleep 0.3; start_picom; notify "Picom restarted" ;;
-        dunst)      pkill -x dunst || true; sleep 0.3; setsid dunst & sleep 0.3; notify "Dunst restarted" ;;
-        polybar)    setsid "$POLYBAR_DIR/launch.sh" & ;;
-        compositor) if pkill -x picom; then notify "Compositor stopped"; else start_picom; notify "Compositor started"; fi ;;
+            managed_spawn "$POLYBAR_DIR/launch.sh" ;;
+        picom)      managed_kill picom || true; sleep 0.3; start_picom; notify "Picom restarted" ;;
+        dunst)      managed_kill dunst || true; sleep 0.3; managed_spawn dunst; sleep 0.3; notify "Dunst restarted" ;;
+        polybar)    managed_spawn "$POLYBAR_DIR/launch.sh" ;;
+        compositor) if managed_kill picom; then notify "Compositor stopped"; else start_picom; notify "Compositor started"; fi ;;
         randomwall) pick="$(find "$BG_DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.bmp' \) 2>/dev/null | shuf -n 1)"
                     if [ -n "$pick" ] && feh --bg-fill "$pick"; then notify "Wallpaper changed" "$(basename "$pick")"
                     else notify "No wallpaper set" "No images found in ~/Pictures/backgrounds"; fi ;;
@@ -539,7 +561,11 @@ act() {
         theme:*)    set_theme "${1#theme:}" ;;
         screen:*|lock:*)
             mkdir -p "$CFG/dwm-tudor"; echo "${1#*:}" > "$CFG/dwm-tudor/${1%%:*}-minutes"
-            pgrep -u "$(id -u)" -x dwm-idle >/dev/null || setsid dwm-idle & ;;
+            if [[ -n "${DWM_AUTOSTART_PGID:-}" ]]; then
+                pgrep -g "$DWM_AUTOSTART_PGID" -x dwm-idle >/dev/null || managed_spawn dwm-idle
+            else
+                pgrep -u "$(id -u)" -x dwm-idle >/dev/null || setsid dwm-idle &
+            fi ;;
         profile:*)  powerprofilesctl set "${1#profile:}" ;;
         powermenu)  setsid "$CFG/rofi/powermenu.sh" & ;;
         sleep:*)    set_sleep_minutes "${1#sleep:}" ;;

@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Run a command inside dwm-tudor's supervised background-service process group."""
+import os
+import sys
+
+if len(sys.argv) < 2:
+    print("usage: dwm-session-spawn COMMAND [ARG ...]", file=sys.stderr)
+    raise SystemExit(2)
+
+pgid = os.environ.get("DWM_AUTOSTART_PGID")
+if pgid:
+    try:
+        os.setpgid(0, int(pgid))
+    except (OSError, ValueError) as exc:
+        print(f"dwm-session-spawn: cannot join DWM service group {pgid}: {exc}", file=sys.stderr)
+        raise SystemExit(1)
+
+os.execvp(sys.argv[1], sys.argv[1:])

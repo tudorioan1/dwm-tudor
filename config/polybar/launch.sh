@@ -2,10 +2,16 @@
 
 THEME="minimal"
 
-# Kill existing polybar instances only if running
-if pgrep -u $UID -x polybar >/dev/null 2>&1; then
-    killall polybar
-    while pgrep -u $UID -x polybar >/dev/null; do sleep 0.2; done
+# Replace only this DWM session's bars. Never kill Polybar instances owned by
+# another desktop session of the same user (for example XFCE).
+if [[ -n "${DWM_AUTOSTART_PGID:-}" ]]; then
+    if pgrep -g "$DWM_AUTOSTART_PGID" -x polybar >/dev/null 2>&1; then
+        pkill -g "$DWM_AUTOSTART_PGID" -x polybar 2>/dev/null || true
+        while pgrep -g "$DWM_AUTOSTART_PGID" -x polybar >/dev/null 2>&1; do sleep 0.2; done
+    fi
+elif pgrep -u "$UID" -x polybar >/dev/null 2>&1; then
+    # Outside DWM, leave another desktop's Polybar untouched.
+    exit 0
 fi
 
 # Determine config path: prefer ~/.config/polybar (installed), fallback to repo location

@@ -4,9 +4,8 @@
 # Phase 2: Background services (compositor, notifications, polybar, tray apps)
 
 # ── Run-once guard ─────────────────────────────────────────────────────────────
-# autostart.sh can be started twice: by dwm-session AND by dwm's own
-# runautostart(). Mark the X server (root window property, gone when X exits)
-# so the second caller exits instead of starting every daemon again.
+# The X root property prevents accidental duplicate starts (for example if
+# autostart.sh is manually invoked while the DWM session is already running).
 _claim() {
     if xprop -root DWM_AUTOSTARTED 2>/dev/null | grep -q '"1"'; then
         return 1
@@ -44,11 +43,18 @@ for _d in dwm-tudor dwm-titus; do
     [ -f "$THEME_ENV" ] && { . "$THEME_ENV"; break; }
 done
 
-# Wallpaper (moved here from Phase 1 — does not need to block dwm startup)
+# Clipboard keeper (xclip): keep copied text available after its source app closes.
+command -v dwm-clipboard >/dev/null 2>&1 && dwm-clipboard >/dev/null 2>&1 &
+
+# Saved Control Center choices: input devices, cursor, icons, clock.
+command -v dwm-settings >/dev/null 2>&1 && (sleep 2; exec dwm-settings apply) >/dev/null 2>&1 &
+
+# Wallpaper (does not need to block DWM startup).
 feh --randomize --bg-fill ~/Pictures/backgrounds/* 2>/dev/null &
 
-# Compositor
-picom --config ~/.config/picom/picom.conf -b 2>/dev/null &
+# Compositor. Do NOT use -b/--daemon: it would detach from the DWM-owned
+# process group and could remain active after switching to another desktop.
+picom --config ~/.config/picom/picom.conf 2>/dev/null &
 
 # Notification daemon
 dunst 2>/dev/null &
@@ -82,9 +88,15 @@ for agent in \
     fi
 done
 
-# Launch Polybar
-# dwm already starts polybar from setup() (spawnbar); only start it here if it is missing
-sleep 1 && pgrep -u "$(id -u)" -x polybar >/dev/null 2>&1 || "$HOME/.config/polybar/launch.sh" 2>/dev/null &
+# Launch Polybar as part of this supervised DWM session.
+"$HOME/.config/polybar/launch.sh" 2>/dev/null &
 sleep 2
 env -u QT_QPA_PLATFORMTHEME /usr/bin/flameshot &
 dex -a 2>/dev/null
+
+# Keep the managed process group alive for the entire DWM session. This lets
+# Control Center and theme changes restart services into the same group later.
+# A manual invocation without the DWM marker still returns normally.
+if [ -n "${DWM_AUTOSTART_PGID:-}" ]; then
+    while :; do sleep 3600; done
+fi

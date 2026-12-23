@@ -300,11 +300,12 @@ EOF
         rm -f "$PB_NEW"   # unchanged -> no needless polybar restart (dwm runs this at every start)
     else
     cat "$PB_NEW" > "$PB_COLORS"; rm -f "$PB_NEW"
-    # Restart polybar to pick up the new colors
-    if command -v polybar &>/dev/null; then
+    # Restart only this DWM session's Polybar. On initial startup the group
+    # is not created yet; autostart.sh will launch the bar with the new colors.
+    if [[ -n "${DWM_AUTOSTART_PGID:-}" ]] && command -v polybar &>/dev/null; then
         POLYBAR_LAUNCH="${XDG_CONFIG_HOME:-$HOME/.config}/polybar/launch.sh"
-        if [[ -x "$POLYBAR_LAUNCH" ]]; then
-            "$POLYBAR_LAUNCH" &
+        if [[ -x "$POLYBAR_LAUNCH" ]] && command -v dwm-session-spawn &>/dev/null; then
+            dwm-session-spawn "$POLYBAR_LAUNCH" &
         fi
     fi
     fi
@@ -346,8 +347,11 @@ apply_dunst_theme() {
     if [[ -s "$new" ]] && ! cmp -s "$new" "$rc"; then
         cat "$new" > "$rc"
         # apply to the running daemon (dunstctl reload, else restart it)
-        if pgrep -u "$(id -u)" -x dunst >/dev/null 2>&1; then
-            dunstctl reload 2>/dev/null || { pkill -u "$(id -u)" -x dunst; setsid dunst >/dev/null 2>&1 & }
+        if [[ -n "${DWM_AUTOSTART_PGID:-}" ]] && pgrep -g "$DWM_AUTOSTART_PGID" -x dunst >/dev/null 2>&1; then
+            dunstctl reload 2>/dev/null || {
+                pkill -g "$DWM_AUTOSTART_PGID" -x dunst 2>/dev/null || true
+                command -v dwm-session-spawn &>/dev/null && dwm-session-spawn dunst >/dev/null 2>&1 &
+            }
         fi
     fi
     rm -f "$new"
@@ -515,11 +519,11 @@ if command -v dbus-update-activation-environment &>/dev/null; then
     dbus-update-activation-environment QT_QPA_PLATFORMTHEME="$QT_PLATFORM_THEME" 2>/dev/null || true
 fi
 
-# Restart flameshot so its tray icon picks up the new theme
-if pgrep -x flameshot &>/dev/null; then
-    pkill -x flameshot 2>/dev/null || true
+# Restart only this DWM session's Flameshot so its tray icon picks up the new theme.
+if [[ -n "${DWM_AUTOSTART_PGID:-}" ]] && pgrep -g "$DWM_AUTOSTART_PGID" -x flameshot >/dev/null 2>&1; then
+    pkill -g "$DWM_AUTOSTART_PGID" -x flameshot 2>/dev/null || true
     sleep 0.3
-    env -u QT_QPA_PLATFORMTHEME flameshot &
+    command -v dwm-session-spawn &>/dev/null && env -u QT_QPA_PLATFORMTHEME dwm-session-spawn flameshot &
 fi
 
 

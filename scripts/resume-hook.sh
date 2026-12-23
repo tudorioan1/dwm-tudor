@@ -17,18 +17,27 @@
 # Restart picom exactly as it was started (same flags, same binary). Does nothing if picom is not
 # running: it never starts a compositor the user does not use.
 restart_picom() {
-    local pid i
+    local pid i session_pgid
     local -a args=()
-    pid="$(pgrep -u "$(id -u)" -x picom | head -n1)"
-    if [ -z "$pid" ]; then return 0; fi
+
+    # Restrict the restart to this DWM autostart process group. Never kill a
+    # compositor belonging to another desktop session of the same user.
+    session_pgid="$(ps -o pgid= -p "$$" 2>/dev/null | tr -d '[:space:]')"
+    [ -n "$session_pgid" ] || return 0
+    pid="$(pgrep -g "$session_pgid" -x picom | head -n1)"
+    [ -n "$pid" ] || return 0
+
     mapfile -d '' -t args < "/proc/$pid/cmdline" 2>/dev/null
-    if [ "${#args[@]}" -eq 0 ]; then args=(picom -b --backend glx); fi
-    pkill -u "$(id -u)" -x picom 2>/dev/null
+    if [ "${#args[@]}" -eq 0 ]; then
+        args=(picom --config "$HOME/.config/picom/picom.conf")
+    fi
+
+    kill -TERM "$pid" 2>/dev/null
     for i in $(seq 1 25); do                  # wait (max 5 s) until it is really gone
-        pgrep -u "$(id -u)" -x picom >/dev/null 2>&1 || break
+        kill -0 "$pid" 2>/dev/null || break
         sleep 0.2
     done
-    "${args[@]}" >/dev/null 2>&1 &
+    "${args[@]}" >/dev/null 2>&1 &             # stay in the DWM-owned process group
     return 0
 }
 
