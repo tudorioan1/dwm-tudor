@@ -1,37 +1,56 @@
+/* Popup launcher: a floating window in the middle of the screen with a title
+ * (the name of the mode, "Applications" for the app launcher), a search bar and the list below it.
+ * The colours come from the palette file imported by each themes/rofi-<name>.rasi. */
+
 window {
   background-color: @bg0;
-  location: north;
-  width: 35em;
-  border: 0 2px 2px 2px;
+  location: center;
+  anchor: center;
+  width: 560px;
+  border: 2px;
   border-color: @accent;
-  border-radius: 0 0 10px 10px;
+  border-radius: 14px;
 }
 
 mainbox {
-  padding: 10px;
-  children: [inputbar, listview];
+  padding: 20px;
+  spacing: 14px;
+  children: [prompt, inputbar, listview];
+}
+
+/* the title: "Applications", "Run", "Windows"... (set by display-drun etc. in config.rasi) */
+prompt {
+  padding: 0 2px;
+  font: "JetBrainsMono Nerd Font Bold 16";
+  text-color: @fg0;
 }
 
 inputbar {
+  children: [entry];
   background-color: @accent-trans;
   border: 2px;
   border-color: @accent;
   border-radius: 10px;
-  margin: 0 0 10px 0;
 }
 
 entry {
-  padding: 10px;
+  padding: 12px 14px;
+  placeholder: "Search";
+  placeholder-color: @fg1;
   text-color: @fg0;
 }
 
 listview {
-  lines: 10;
+  lines: 9;
+  columns: 1;
+  fixed-height: true;
+  scrollbar: false;
+  spacing: 4px;
 }
 
 element {
   border-radius: 10px;
-  padding: 10px;
+  padding: 10px 12px;
 }
 
 element selected {
@@ -39,11 +58,12 @@ element selected {
 }
 
 element-icon {
-  size: 18px;
+  size: 24px;
+  padding: 0 12px 0 0;
 }
 
 element-text {
-  // padding: 0 0 0 10px;
+  vertical-align: 0.5;
   text-color: @fg1;
 }
 
