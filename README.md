@@ -32,7 +32,7 @@ A minimalist and fast desktop experience built for keyboard-driven work. It incl
 - **Systray** — built-in system tray (disabled by default when using Polybar)
 - **Fullscreen** — actual and fake fullscreen toggle (3-state)
 - **Window icons** — title bar icons via `_NET_WM_ICON`
-- **Cursor warp** — cursor follows focus across windows/monitors
+- **Cursor Warp:** Configurable pointer warping, disabled by default.
 - **Noborder** — auto-remove borders when only one window is visible
 - **Multi-monitor** — Xinerama support with per-monitor Polybar bars
 - **Live theming** — 15 themes that restyle dwm, Polybar, rofi and the terminal at once
