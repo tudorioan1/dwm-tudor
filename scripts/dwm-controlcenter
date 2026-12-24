@@ -23,6 +23,7 @@ POLYBAR_DIR="$HOME/.config/polybar"
 ROFI_DIR="$HOME/.config/rofi"
 BG_DIR="$HOME/Pictures/backgrounds"
 PICOM_DISABLED_FILE="$CFG/dwm-tudor/picom-disabled"
+TAG_STYLE_FILE="$CFG/dwm-tudor/tag-style"
 
 # Background services started here belong to the same supervised group as autostart.sh.
 managed_spawn() {
@@ -491,6 +492,9 @@ page() {
             cur="$(awk -F'"' '/^\[active\]/{a=1} a && /^theme[[:space:]]*=/{print $2; exit}' "$(themes_file)")"
             row page:themes "Select Theme" "Current: $cur"
             row page:bar "Bar Widgets" "Show or hide polybar items"
+            tag_style="$(cat "$TAG_STYLE_FILE" 2>/dev/null || echo classic)"
+            [ "$tag_style" = highlighted ] && tag_style="Highlighted · Roman" || tag_style="Original · Classic"
+            row page:tags "Workspace Tags" "Style: $tag_style"
             row page:clock "Clock Format"
             row page:cursor "Cursor Theme and Size"
             row page:icons "Icon Theme"
@@ -499,6 +503,16 @@ page() {
             row folder "Open Wallpaper Folder"
             row polycfg "Edit Polybar Config"
             row gtk "GTK Theme Settings" ;;
+        tags)
+            tag_style="$(cat "$TAG_STYLE_FILE" 2>/dev/null || echo classic)"
+            [ "$tag_style" = highlighted ] || tag_style=classic
+            if [ "$tag_style" = highlighted ]; then
+                row tagstyle:highlighted "Highlighted · Roman" "Screenshot style: active tag gets a subtle background and accent underline" on
+                row tagstyle:classic "Original · Classic" "Project default: active numeral uses the accent color without a background"
+            else
+                row tagstyle:highlighted "Highlighted · Roman" "Screenshot style: active tag gets a subtle background and accent underline"
+                row tagstyle:classic "Original · Classic" "Project default: active numeral uses the accent color without a background" on
+            fi ;;
         bar)
             for t in "pulseaudio:Volume" "cpu:CPU" "memory:Memory" "keyboard:Keyboard Layout" "controlcenter:Control Center Icon" "seconds:Clock Seconds"; do
                 if grep -qx "${t%%:*}" "$CFG/dwm-tudor/bar-hidden" 2>/dev/null; then row "bar:${t%%:*}" "${t#*:}" "Hidden"
@@ -619,6 +633,18 @@ act() {
         dunst)      managed_kill dunst || true; sleep 0.3; managed_spawn dunst; sleep 0.3; notify "Dunst restarted" ;;
         polybar)    managed_spawn "$POLYBAR_DIR/launch.sh" ;;
         compositor) toggle_picom_effects ;;
+        tagstyle:*)
+            style="${1#tagstyle:}"
+            case "$style" in highlighted|classic) ;; *) exit 2 ;; esac
+            mkdir -p "${TAG_STYLE_FILE%/*}"
+            tmp="${TAG_STYLE_FILE}.tmp.$$"
+            printf '%s\n' "$style" > "$tmp" && mv -f "$tmp" "$TAG_STYLE_FILE" || { rm -f "$tmp"; exit 1; }
+            managed_spawn "$POLYBAR_DIR/launch.sh"
+            if [ "$style" = highlighted ]; then
+                notify "Workspace tags updated" "Roman numerals with highlighted active tag."
+            else
+                notify "Workspace tags updated" "Classic dwm-tudor tag appearance restored."
+            fi ;;
         randomwall) pick="$(find "$BG_DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.bmp' \) 2>/dev/null | shuf -n 1)"
                     if [ -n "$pick" ] && feh --bg-fill "$pick"; then notify "Wallpaper changed" "$(basename "$pick")"
                     else notify "No wallpaper set" "No images found in ~/Pictures/backgrounds"; fi ;;

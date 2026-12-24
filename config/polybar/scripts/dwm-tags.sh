@@ -10,6 +10,8 @@ pb_color() {   # pb_color <key> <fallback>
     printf '%s' "${v:-$2}"
 }
 COLOR_ACTIVE="${DWM_TAG_ACTIVE_COLOR:-$(pb_color blue '#eceff4')}"        # accent
+COLOR_ACTIVE_TEXT="$(pb_color fg '#d8dee9')"                            # text inside highlighted active tag
+COLOR_BG_ALT="$(pb_color bg-alt '#3b4252')"                              # active tag background
 COLOR_OCCUPIED="${DWM_TAG_OCCUPIED_COLOR:-$(pb_color tag-occupied "$(pb_color fg '#d8dee9')")}"   # between fg-alt and fg
 COLOR_URGENT="${DWM_TAG_URGENT_COLOR:-$(pb_color red '#bf616a')}"         # red
 COLOR_EMPTY="${DWM_TAG_EMPTY_COLOR:-$(pb_color tag-empty "$(pb_color fg-alt '#4c566a')")}"       # between bg and fg-alt
@@ -19,6 +21,13 @@ FONT_URGENT="${DWM_TAG_URGENT_FONT:-3}"              # Font index for urgent
 FONT_EMPTY="${DWM_TAG_EMPTY_FONT:-1}"                # Font index for empty (normal weight)
 NUM_TAGS="${DWM_TAG_COUNT:-9}"                       # Always show this many tags
 ROMAN_TAGS=(I II III IV V VI VII VIII IX)             # Roman labels for DWM tags 1..9
+
+# Appearance -> Workspace Tags controls this preference. The project default is
+# the original compact style; "highlighted" adds the active-tag background/pill.
+CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
+TAG_STYLE_FILE="$CFG_DIR/dwm-tudor/tag-style"
+TAG_STYLE="${DWM_TAG_STYLE:-$(cat "$TAG_STYLE_FILE" 2>/dev/null || printf classic)}"
+case "$TAG_STYLE" in highlighted|classic) ;; *) TAG_STYLE=classic ;; esac
 
 # Function to generate and output the tag display
 update_tags() {
@@ -57,8 +66,14 @@ fi
         tag=$((i + 1))
         roman_tag="${ROMAN_TAGS[$i]:-$tag}"
         if [ "$i" = "$current" ]; then
-            # Active tag: highlight only the Roman numeral, without a background or underline.
-            output+="%{F${COLOR_ACTIVE}}%{T${FONT_ACTIVE}}$roman_tag%{T-}%{F-} "
+            if [ "$TAG_STYLE" = "highlighted" ]; then
+                # Alternate style from the optional dwm-tags.sh: subtle active
+                # background and accent underline, while keeping theme colors.
+                output+="%{B${COLOR_BG_ALT}}%{u${COLOR_ACTIVE}}%{+u} %{F${COLOR_ACTIVE_TEXT}}%{T${FONT_ACTIVE}}$roman_tag%{T-}%{F-} %{-u}%{B-} "
+            else
+                # Original project style: accent-colored numeral, no background.
+                output+="%{F${COLOR_ACTIVE}}%{T${FONT_ACTIVE}}$roman_tag%{T-}%{F-} "
+            fi
         elif [ "${urgent_tags[$i]}" = "1" ]; then
             # Urgent tag (has urgent window)
             output+="%{F${COLOR_URGENT}}%{T${FONT_URGENT}}$roman_tag%{T-}%{F-} "

@@ -23,7 +23,7 @@ SECTIONS = [("health", "System Health", "Checks and fixes"), ("actions", "Quick 
             ("info", "System Info", "About this machine")]
 TITLES = {"themes": "Select Theme", "bar": "Bar Widgets", "clock": "Clock Format", "cursor": "Cursor", "icons": "Icon Theme",
           "sleep": "Sleep Timer", "screen": "Turn Screen Off", "lock": "Auto Lock", "fix": "Fix", "wallpaper": "Wallpaper Picker",
-          "search": "Search results"}
+          "search": "Search results", "tags": "Workspace Tags"}
 QUIT_AFTER = {"installer", "checkdeps", "network", "gtk", "folder", "polycfg", "powermenu", "apps", "windows"}
 SEARCH_INDEX = [
     ('System Health', 'Dependency checks, services and fixes', 'health status check checks dependencies packages services missing errors diagnostics repair fix', 'health', 'health'),
@@ -39,6 +39,7 @@ SEARCH_INDEX = [
     ('Wallpaper picker', 'Browse and apply background images', 'wallpaper background backdrop image pictures photo desktop appearance', 'appearance', 'wallpaper'),
     ('Clock format', 'Change the Polybar clock and date format', 'clock time date format polybar seconds 12 24 hour', 'appearance', 'clock'),
     ('Bar widgets', 'Show or hide desktop bar modules', 'bar polybar widgets modules cpu memory volume keyboard seconds appearance', 'appearance', 'bar'),
+    ('Workspace tag style', 'Choose the active-tag appearance in Polybar', 'workspace workspaces tags dwm-tags polybar roman numerals active highlight appearance', 'appearance', 'tags'),
     ('Sleep timer', 'Set automatic suspend after inactivity', 'sleep suspend auto idle inactivity timer minutes power', 'power', 'sleep'),
     ('Screen timeout', 'Turn the display off after inactivity', 'screen display off dpms monitor timeout power', 'power', 'screen'),
     ('Auto lock', 'Set when the session locks', 'lock locker screen security timeout inactivity power', 'power', 'lock'),
@@ -86,6 +87,15 @@ eventbox.click:hover .item {{ background: {c['bg-alt']}; }}  .item.on {{ border-
 .section {{ color: {c['blue']}; font-size: 12px; letter-spacing: 1.5px; padding: 20px 4px 2px 4px; }}
 button {{ background: {c['bg-alt']}; border: none; border-radius: 8px; padding: 6px 14px; box-shadow: none; text-shadow: none; }}
 button:hover {{ background: {c['fg-alt']}; }}
+.tag-card {{ border: 1px solid {c['bg-alt']}; border-radius: 10px; padding: 14px; background: transparent; }}
+.tag-card:hover {{ border-color: {c['blue']}; background: {c['bg-alt']}; }}
+.tag-card.selected {{ border-color: {c['blue']}; background: {c['bg-alt']}; }}
+.tag-preview {{ background: {c['bg']}; border-radius: 7px; padding: 8px 10px; }}
+.tag-token {{ padding: 4px 7px; border-radius: 4px; font-size: 14px; }}
+.tag-token.active {{ color: {c['blue']}; }}
+.tag-token.active-box {{ background: {c['bg-alt']}; color: {c['fg']}; border-bottom: 2px solid {c['blue']}; }}
+.tag-token.occupied {{ color: {c['fg']}; }}
+.tag-token.empty {{ color: {c['fg-alt']}; }}
 button.flat-close {{ background: transparent; border: none; border-radius: 6px; font-size: 16px; padding: 0; min-width: 29px; min-height: 29px; color: {c['fg-alt']}; box-shadow: none; }}
 button.flat-close:hover {{ background: {c['bg-alt']}; color: {c['fg']}; }}
 .chip {{ background: {c['bg']}; border: 1px solid {c['fg-alt']}; border-radius: 8px; padding: 8px 14px; }}
@@ -95,7 +105,7 @@ button.flat-close:hover {{ background: {c['bg-alt']}; color: {c['fg']}; }}
 .pill.bad {{ border-color: {c['red']}; }}
 scrolledwindow {{ background: transparent; }}  scrollbar slider {{ background: {c['fg-alt']}; border-radius: 3px; min-width: 6px; }}
 scrollbar, scrollbar trough {{ background: transparent; border: none; }}
-/* Wallpaper selection is drawn by a non-interactive overlay above each thumbnail. */
+.wall {{ border: 2px solid transparent; border-radius: 6px; padding: 2px; }}  .wall.on {{ border-color: {c['blue']}; }}
 button.primary {{ background: {c['blue']}; }}  button.primary label {{ color: {c['bg']}; }}  button.primary:hover {{ background: {c['fg']}; }}
 button:disabled {{ opacity: 0.45; }}
 progressbar trough {{ background: {c['bg-alt']}; min-height: 6px; border-radius: 3px; border: none; }}
@@ -160,46 +170,6 @@ class Layout(Gtk.DrawingArea):
             col.parse(c["blue"]); Gdk.cairo_set_source_rgba(cr, col); cr.set_line_width(1); cr.rectangle(*rect); cr.stroke()
             col.parse(c["fg"]); Gdk.cairo_set_source_rgba(cr, col); cr.set_font_size(15)
             cr.move_to(rect[0] + rect[2] / 2 - 20, rect[1] + rect[3] / 2 + 5); cr.show_text(n)
-
-
-class SelectionOutline(Gtk.DrawingArea):
-    """Draw the selected-wallpaper frame above the thumbnail, never behind it."""
-    def __init__(self, owner):
-        super().__init__()
-        self.owner = owner
-        self.selected = False
-        self.set_hexpand(True); self.set_vexpand(True)
-        self.set_halign(Gtk.Align.FILL); self.set_valign(Gtk.Align.FILL)
-
-    def set_selected(self, selected):
-        selected = bool(selected)
-        if self.selected != selected:
-            self.selected = selected
-            self.queue_draw()
-
-    def do_draw(self, cr):
-        if not self.selected:
-            return False
-        width, height = self.get_allocated_width(), self.get_allocated_height()
-        if width < 4 or height < 4:
-            return False
-        color = Gdk.RGBA()
-        color.parse(self.owner.colors.get("blue", "#81a1c1"))
-        Gdk.cairo_set_source_rgba(cr, color)
-        line, radius = 2.0, 6.0
-        x = y = line / 2.0
-        right, bottom = width - line / 2.0, height - line / 2.0
-        radius = min(radius, (right - x) / 2.0, (bottom - y) / 2.0)
-        cr.set_line_width(line)
-        cr.new_sub_path()
-        cr.arc(right - radius, y + radius, radius, -1.57079632679, 0.0)
-        cr.arc(right - radius, bottom - radius, radius, 0.0, 1.57079632679)
-        cr.arc(x + radius, bottom - radius, radius, 1.57079632679, 3.14159265359)
-        cr.arc(x + radius, y + radius, radius, 3.14159265359, 4.71238898038)
-        cr.close_path()
-        cr.stroke()
-        return False
-
 
 class ControlCenter(Gtk.Window):
     def __init__(self, page=None, only=None):
@@ -332,6 +302,7 @@ class ControlCenter(Gtk.Window):
         if not rows: self.rows_box.pack_start(label(empty, "dim"), False, False, 0)
         elif self.page == "health": self.render_health(rows)
         elif self.page == "cursor": self.render_cursor(rows)
+        elif self.page == "tags": self.render_tags(rows)
         else:
             for r in rows: self.rows_box.pack_start(self.make_row(r), False, False, 0)
         self.rows_box.show_all()
@@ -387,6 +358,53 @@ class ControlCenter(Gtk.Window):
                 if r[3] == "on": b.get_style_context().add_class("on")
                 b.connect("clicked", lambda w, i=r[0]: self.activate(i)); flow.add(b)
             self.rows_box.pack_start(flow if items else label("No cursor themes were found in ~/.icons or /usr/share/icons.", "dim"), False, False, 4)
+
+    def render_tags(self, rows):
+        intro = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+        intro.pack_start(label("CHOOSE YOUR WORKSPACE STYLE", "section"), False, False, 0)
+        intro.pack_start(label("Preview how the DWM tags will look in Polybar. Both styles use Roman numerals; only the active-tag highlight changes. Your choice is saved and applied immediately.", "dim", wrap=True), False, False, 0)
+        self.rows_box.pack_start(intro, False, False, 0)
+
+        choices = Gtk.Box(spacing=12)
+        choices.set_homogeneous(True)
+        for r in rows:
+            rid, title, detail, state = r[:4]
+            style = rid.split(":", 1)[1] if ":" in rid else "classic"
+            card = Gtk.EventBox()
+            card.set_visible_window(True)
+            card.get_style_context().add_class("tag-card")
+            if state == "on": card.get_style_context().add_class("selected")
+            content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=9)
+            card.add(content)
+
+            heading = Gtk.Box(spacing=6)
+            heading.pack_start(label(title), True, True, 0)
+            if state == "on":
+                chosen = label("SELECTED", "pill")
+                heading.pack_end(chosen, False, False, 0)
+            content.pack_start(heading, False, False, 0)
+            content.pack_start(label(detail, "dim", wrap=True), False, False, 0)
+
+            preview = Gtk.Box(spacing=1)
+            preview.get_style_context().add_class("tag-preview")
+            for i, token in enumerate(("I", "II", "III", "IV", "V", "VI")):
+                sample = label(token, xalign=0.5)
+                sample.get_style_context().add_class("tag-token")
+                if i == 0:
+                    sample.get_style_context().add_class("active-box" if style == "highlighted" else "active")
+                elif i == 1:
+                    sample.get_style_context().add_class("occupied")
+                else:
+                    sample.get_style_context().add_class("empty")
+                preview.pack_start(sample, False, False, 0)
+            content.pack_start(preview, False, False, 2)
+
+            foot = label("Click to apply" if state != "on" else "Currently active", "accent" if state == "on" else "dim")
+            content.pack_start(foot, False, False, 0)
+            card.connect("button-press-event", lambda w, e, i=rid: self.activate(i) if e.button == 1 else False)
+            choices.pack_start(card, True, True, 0)
+
+        self.rows_box.pack_start(choices, False, False, 4)
 
     # ── actions ──
     def activate(self, rid):
@@ -595,23 +613,12 @@ class ControlCenter(Gtk.Window):
         cache = f"{HOME}/.cache/dwm-tudor/thumbs"; os.makedirs(cache, exist_ok=True); gen = self.gen = self.gen + 1
         for name in files:
             path = f"{self.wall_dir}/{name}"
-            ev = Gtk.EventBox(); ev.set_size_request(142, -1)
-            overlay = Gtk.Overlay()
+            ev = Gtk.EventBox(); ev.get_style_context().add_class("wall"); ev.set_size_request(142, -1)
             vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            # Keep the image inside the outline so the frame remains visible on every edge.
-            vb.set_margin_start(4); vb.set_margin_end(4)
-            vb.set_margin_top(4); vb.set_margin_bottom(4)
             img = Gtk.Image(); img.set_size_request(134, 80)
             vb.pack_start(img, False, False, 0); vb.pack_start(label(name, "dim", 0.5, True), False, False, 0)
-            outline = SelectionOutline(self)
-            overlay.add(vb)
-            overlay.add_overlay(outline)
-            # Keep the outline visible while allowing clicks to reach the wallpaper tile.
-            overlay.set_overlay_pass_through(outline, True)
-            ev.add(overlay)
-            ev.connect("button-press-event", lambda w, e, p=path, x=ev: self.set_wallpaper(p, x))
-            ev._path = path; ev._image = img; ev._outline = outline
-            outline.set_selected(path == self.wall_current)
+            ev.add(vb); ev.connect("button-press-event", lambda w, e, p=path, x=ev: self.set_wallpaper(p, x)); ev._path = path
+            if path == self.wall_current: ev.get_style_context().add_class("on")
             self.wall_flow.add(ev)
         self.wall_flow.show_all()
         threading.Thread(target=self.load_thumbs, args=(files, cache, gen), daemon=True).start()
@@ -632,19 +639,14 @@ class ControlCenter(Gtk.Window):
     def put_thumb(self, gen, idx, pb):
         if gen != self.gen: return False
         child = self.wall_flow.get_child_at_index(idx)
-        if child:
-            tile = child.get_child()
-            if tile and hasattr(tile, "_image"):
-                tile._image.set_from_pixbuf(pb)
+        if child: child.get_child().get_child().get_children()[0].set_from_pixbuf(pb)
         return False
 
     def set_wallpaper(self, path, ev):
         subprocess.Popen(["feh", "--bg-fill", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.wall_current = path
         for c in self.wall_flow.get_children():
-            tile = c.get_child()
-            if tile and hasattr(tile, "_outline"):
-                tile._outline.set_selected(getattr(tile, "_path", "") == path)
+            w = c.get_child(); (w.get_style_context().add_class if getattr(w, "_path", "") == path else w.get_style_context().remove_class)("on")
 
 def main():
     args = sys.argv[1:]; page = os.environ.get("DWM_CC_PAGE") or None; only = None
