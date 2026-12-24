@@ -19,7 +19,8 @@ SECTIONS = [("health", "System Health", "Checks and fixes"), ("actions", "Quick 
             ("network", "Network", "Interfaces and Wi-Fi"), ("bluetooth", "Bluetooth", "Adapters and devices"),
             ("audio", "Audio", "Outputs, inputs, volume"), ("power", "Power", "Sleep, lock, screen"),
             ("appearance", "Appearance", "Theme, clock, cursor"), ("defaults", "Default Apps", "mimeapps.list"),
-            ("keys", "Keybindings", "Shortcuts"), ("info", "System Info", "About this machine")]
+            ("keys", "Keybindings", "Shortcuts"), ("update", "Updates", "Get the latest dwm-tudor"),
+            ("info", "System Info", "About this machine")]
 TITLES = {"themes": "Select Theme", "bar": "Bar Widgets", "clock": "Clock Format", "cursor": "Cursor", "icons": "Icon Theme",
           "sleep": "Sleep Timer", "screen": "Turn Screen Off", "lock": "Auto Lock", "fix": "Fix", "wallpaper": "Wallpaper Picker",
           "search": "Search results"}
@@ -34,6 +35,7 @@ SEARCH_INDEX = [
     ('Cursor theme and size', 'Change pointer appearance and scale', 'cursor cursors pointer theme themes size scale small large', 'appearance', 'cursor'),
     ('Icon theme', 'Choose the desktop icon set', 'icon icons theme appearance folder icons', 'appearance', 'icons'),
     ('Desktop theme', 'Switch the global color theme', 'theme themes colors colours dark light palette accent appearance', 'appearance', 'themes'),
+    ('Update dwm-tudor', 'Download and install the latest version', 'update updater upgrade git pull version latest new release download install', 'update', 'update'),
     ('Wallpaper picker', 'Browse and apply background images', 'wallpaper background backdrop image pictures photo desktop appearance', 'appearance', 'wallpaper'),
     ('Clock format', 'Change the Polybar clock and date format', 'clock time date format polybar seconds 12 24 hour', 'appearance', 'clock'),
     ('Bar widgets', 'Show or hide desktop bar modules', 'bar polybar widgets modules cpu memory volume keyboard seconds appearance', 'appearance', 'bar'),
@@ -94,6 +96,12 @@ button.flat-close:hover {{ background: {c['bg-alt']}; color: {c['fg']}; }}
 scrolledwindow {{ background: transparent; }}  scrollbar slider {{ background: {c['fg-alt']}; border-radius: 3px; min-width: 6px; }}
 scrollbar, scrollbar trough {{ background: transparent; border: none; }}
 .wall {{ border: 2px solid transparent; border-radius: 6px; padding: 2px; }}  .wall.on {{ border-color: {c['blue']}; }}
+button.primary {{ background: {c['blue']}; }}  button.primary label {{ color: {c['bg']}; }}  button.primary:hover {{ background: {c['fg']}; }}
+button:disabled {{ opacity: 0.45; }}
+progressbar trough {{ background: {c['bg-alt']}; min-height: 6px; border-radius: 3px; border: none; }}
+progressbar progress {{ background: {c['blue']}; min-height: 6px; border-radius: 3px; border: none; }}
+textview.log {{ padding: 8px; font-family: "JetBrainsMono Nerd Font", monospace; font-size: 12px; }}
+textview.log text {{ background-color: {c['bg-alt']}; color: {c['fg']}; }}
 """
 
 def label(text, cls="", xalign=0.0, ellipsize=False, wrap=False):
@@ -181,10 +189,11 @@ class ControlCenter(Gtk.Window):
         top.set_margin_top(18); top.set_margin_start(26); top.set_margin_end(26)
         self.stack = Gtk.Stack(); right.pack_start(self.stack, True, True, 0)
         self.rows_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        for name, widget in (("rows", self.rows_box), ("wallpaper", self.build_wallpaper())):
+        for name, widget in (("rows", self.rows_box), ("wallpaper", self.build_wallpaper()), ("update", self.build_update())):
             sw = Gtk.ScrolledWindow(); sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
             sw.add(widget); widget.set_margin_start(26); widget.set_margin_end(26); widget.set_margin_bottom(22); self.stack.add_named(sw, name)
         self.show_all()
+        self.up_run.hide()
         first = only or page
         if first == "wallpaper": self.section = "appearance"; self.select_nav(); self.open("wallpaper")
         elif first in dict((s[0], 1) for s in SECTIONS): self.section = first; self.select_nav(); self.open(first)
@@ -252,6 +261,8 @@ class ControlCenter(Gtk.Window):
         self.gen += 1; self.page = "search"; self.show_rows(search(text), "No matching settings. Try a shorter search or another keyword.")
 
     def open(self, name):
+        if name == "update":
+            self.gen += 1; self.page = "update"; self.update_heading(); self.stack.set_visible_child_name("update"); self.update_check(); return
         if name in ("picker", "wallpaper", "wallpaper-picker"):
             self.gen += 1; self.page = "wallpaper"; self.update_heading(); self.stack.set_visible_child_name("wallpaper"); self.refresh_wallpapers(); return
         self.page = name; self.update_heading(); self.stack.set_visible_child_name("rows")
@@ -365,6 +376,141 @@ class ControlCenter(Gtk.Window):
         if rid in QUIT_AFTER: self.destroy(); return
         if rid.startswith("disp:set:"): GLib.timeout_add(18200, lambda: (self.open(self.page) if self.section == "display" else None) and False)
         if self.page == page: self.open(page)
+
+    # ── updater ──
+    def build_update(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6); card.get_style_context().add_class("card")
+        self.up_title = label("Checking for updates...", "big"); self.up_sub = label("", "dim", wrap=True)
+        card.pack_start(self.up_title, False, False, 0); card.pack_start(self.up_sub, False, False, 0)
+        box.pack_start(card, False, False, 0)
+        row = Gtk.Box(spacing=10)
+        self.up_go = Gtk.Button(label="Update now"); self.up_go.get_style_context().add_class("primary"); self.up_go.connect("clicked", lambda b: self.start_update())
+        self.up_check = Gtk.Button(label="Check for updates"); self.up_check.connect("clicked", lambda b: self.update_check())
+        row.pack_start(self.up_go, False, False, 0); row.pack_start(self.up_check, False, False, 0)
+        box.pack_start(row, False, False, 0)
+        self.up_news = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6); box.pack_start(self.up_news, False, False, 0)
+        self.up_run = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)   # shown while updating
+        self.up_step = label("", "accent"); self.up_bar = Gtk.ProgressBar()
+        self.up_view = Gtk.TextView(editable=False, cursor_visible=False, wrap_mode=Gtk.WrapMode.WORD_CHAR); self.up_view.get_style_context().add_class("log")
+        sw = Gtk.ScrolledWindow(); sw.set_size_request(-1, 260); sw.add(self.up_view)
+        for w in (label("PROGRESS", "section"), self.up_step, self.up_bar, sw): self.up_run.pack_start(w, False, False, 0)
+        box.pack_start(self.up_run, False, False, 0)
+        self.up_busy = False; self.up_result = None
+        return box
+
+    def update_check(self):
+        if self.up_busy: return
+        self.up_title.set_text("Checking for updates..."); self.up_sub.set_text("")
+        self.up_go.set_sensitive(False); self.up_check.set_sensitive(False)
+        def work(): GLib.idle_add(self.apply_status, run("dwm-update", "status"))
+        threading.Thread(target=work, daemon=True).start()
+
+    def apply_status(self, out):
+        d, news = {}, []
+        for l in out.splitlines():
+            k, _, v = l.partition("=")
+            if k == "commit": news.append(v)
+            elif k: d[k] = v
+        for c in self.up_news.get_children(): self.up_news.remove(c)
+        st, go = d.get("state", ""), True
+        if st == "missing":
+            t, sub, btn = "Ready to download", "dwm-tudor will be downloaded to ~/.config/dwm-tudor/repo and installed. Your own settings are not touched.", "Download and install"
+        elif st == "uptodate":
+            t, sub, btn = "You're up to date", f"Installed {d.get('local', '')} from {d.get('date', '')}:  {d.get('subject', '')}", "Reinstall"
+        elif st == "behind":
+            n = int(d.get("behind", "1") or 1)
+            t, sub, btn = f"{n} update{'s' if n != 1 else ''} available", f"You have {d.get('local', '')}, the latest is {d.get('remote', '')}.", "Update now"
+            self.up_news.pack_start(label("WHAT'S NEW", "section"), False, False, 0)
+            for c in news:
+                h, _, msg = c.partition(" "); r = Gtk.Box(spacing=12); r.get_style_context().add_class("item")
+                r.pack_start(label(h, "accent"), False, False, 0); r.pack_start(label(msg, ellipsize=True), True, True, 0); self.up_news.pack_start(r, False, False, 0)
+        elif st == "offline":
+            t, sub, btn, go = "Can't reach the server", "Check your internet connection, then check again.", "Update now", False
+        else:
+            t, sub, btn, go = "The updater is not available", "Run `sudo make install` once from the project folder so that the dwm-update command exists.", "Update now", False
+        if self.up_result is not None:
+            ok, self.up_result = self.up_result, None
+            t, sub = ("Update installed", "Log out and back in to use the new version.") if ok else ("The update did not finish", "See the progress log below for the details.")
+        self.up_title.set_text(t); self.up_sub.set_text(sub); self.up_go.set_label(btn)
+        self.up_go.set_sensitive(go); self.up_check.set_sensitive(True); self.up_news.show_all()
+        return False
+
+    def start_update(self):
+        if self.up_busy: return
+        self.up_busy = True; self.up_go.set_sensitive(False); self.up_check.set_sensitive(False)
+        self.up_view.get_buffer().set_text(""); self.up_run.show_all(); self.up_step.set_text("Starting..."); self.up_bar.set_fraction(0)
+        GLib.timeout_add(120, self.up_tick)
+        threading.Thread(target=self.update_worker, daemon=True).start()
+
+    def up_tick(self):
+        if self.up_busy: self.up_bar.pulse()
+        return self.up_busy
+
+    def log(self, text): GLib.idle_add(self.append_log, text)
+
+    def append_log(self, text):
+        buf = self.up_view.get_buffer(); buf.insert(buf.get_end_iter(), text)
+        mark = buf.create_mark(None, buf.get_end_iter(), False); self.up_view.scroll_mark_onscreen(mark); buf.delete_mark(mark)
+        return False
+
+    def stream(self, cmd, stdin_text=None):
+        """Run a command, show its output live and return (exit code, last lines)."""
+        env = dict(os.environ, LC_ALL="C", GIT_TERMINAL_PROMPT="0")
+        try:
+            p = subprocess.Popen(cmd, stdin=subprocess.PIPE if stdin_text is not None else subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, text=True, bufsize=1, env=env)
+        except OSError as e:
+            self.log(f"{e}\n"); return 127, str(e)
+        if stdin_text is not None:
+            try: p.stdin.write(stdin_text + "\n"); p.stdin.close()
+            except OSError: pass
+        tail = []
+        for line in p.stdout:
+            if line.startswith("##STEP "):
+                GLib.idle_add(self.up_step.set_text, "Step " + line[7:].strip().replace("/", " of ", 1)); continue
+            tail = (tail + [line])[-20:]; self.log(line)
+        p.wait()
+        return p.returncode, "".join(tail)
+
+    def update_worker(self):
+        ok = True
+        for cmd in (["dwm-update", "download"], ["dwm-update", "build"]):
+            if self.stream(cmd)[0] != 0: ok = False; break
+        if ok: ok = self.install_step()
+        GLib.idle_add(self.update_done, ok)
+
+    def install_step(self):
+        if subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode == 0:
+            return self.stream(["dwm-update", "install"], "")[0] == 0      # sudo is already unlocked
+        for attempt in range(3):
+            pw = self.ask_password(attempt)
+            if pw is None:
+                self.log("\n==> Cancelled. The new version was built but not installed.\n"); return False
+            rc, tail = self.stream(["dwm-update", "install"], pw); pw = ""
+            if rc == 0: return True
+            if "password" not in tail.lower() and "sorry" not in tail.lower(): return False
+            self.log("\n==> That password was not accepted.\n")
+        return False
+
+    def ask_password(self, attempt):
+        box, done = {"pw": None}, threading.Event()
+        def show():
+            d = Gtk.Dialog(title="Password", transient_for=self, modal=True); d.set_default_size(380, -1)
+            area = d.get_content_area(); area.set_spacing(12); area.set_border_width(20)
+            area.pack_start(label("Enter your password to install the update" + ("  (try again)" if attempt else ""), wrap=True), False, False, 0)
+            e = Gtk.Entry(); e.set_visibility(False); e.set_activates_default(True); area.pack_start(e, False, False, 0)
+            d.add_button("Cancel", Gtk.ResponseType.CANCEL); d.add_button("Install", Gtk.ResponseType.OK); d.set_default_response(Gtk.ResponseType.OK)
+            d.show_all()
+            if d.run() == Gtk.ResponseType.OK: box["pw"] = e.get_text()
+            d.destroy(); done.set(); return False
+        GLib.idle_add(show); done.wait()
+        return box["pw"]
+
+    def update_done(self, ok):
+        self.up_busy = False; self.up_result = ok
+        self.up_bar.set_fraction(1.0 if ok else 0.0); self.up_step.set_text("Done" if ok else "Stopped")
+        self.update_check(); return False
 
     # ── wallpaper picker ──
     def build_wallpaper(self):

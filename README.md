@@ -110,6 +110,16 @@ For changing display resolution or refresh rate, use the **Display** page of the
 
 ---
 
+## Updating
+
+Open the **Control Center** (`SUPER+F1`) and go to **Updates**. It shows whether a newer version exists and what changed, and **Update now** does the rest: it downloads the project, builds it, asks for your password and installs it, with the progress shown in the window.
+
+The project is kept in a clean clone at `~/.config/dwm-tudor/repo`. It is reset before every update, so don't edit files there; your own settings in `~/.config/dwm-tudor` are never touched. Log out and back in after an update.
+
+The same thing from a terminal: `dwm-update`.
+
+---
+
 ## Autostart
 
 There are three ways to start your own programs when you log in:

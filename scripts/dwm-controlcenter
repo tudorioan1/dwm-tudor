@@ -6,7 +6,7 @@
 set -euo pipefail
 
 # dwm-controlcenter [section|wallpaper]: open straight on that page (SUPER+/ -> keys, bar buttons ...)
-case "${1:-}" in health|actions|display|input|network|bluetooth|audio|power|appearance|defaults|keys|info|wallpaper)
+case "${1:-}" in health|actions|display|input|network|bluetooth|audio|power|appearance|defaults|keys|update|info|wallpaper)
     export DWM_CC_PAGE="$1"
     set -- ;;
 esac

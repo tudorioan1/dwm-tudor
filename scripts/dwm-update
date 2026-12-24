@@ -1,0 +1,81 @@
+#!/bin/bash
+# dwm-update - keeps a clean clone of dwm-tudor in ~/.config/dwm-tudor/repo and installs it.
+#
+#   dwm-update            download or update, build and install (run it in a terminal)
+#   dwm-update status     print the state of the clone (used by the Control Center)
+#   dwm-update download   clone the project, or pull the latest changes
+#   dwm-update build      build it
+#   dwm-update install    sudo make install
+#
+# The clone is never edited by hand: every update first resets it, so it always matches the
+# project exactly. Your own settings in ~/.config/dwm-tudor are not touched.
+set -uo pipefail
+
+URL="${DWM_UPDATE_URL:-https://github.com/tudorioan1/dwm-tudor}"
+BASE="${XDG_CONFIG_HOME:-$HOME/.config}/dwm-tudor"
+REPO="${DWM_UPDATE_DIR:-$BASE/repo}"
+
+step() { printf '##STEP %s\n' "$*"; }
+say()  { printf '==> %s\n' "$*"; }
+git_() { git -C "$REPO" "$@"; }
+
+status() {
+    if [ ! -d "$REPO/.git" ]; then echo "state=missing"; return 0; fi
+    if ! git_ fetch --quiet origin 2>/dev/null; then
+        echo "state=offline"
+        echo "local=$(git_ log -1 --format=%h 2>/dev/null)"
+        return 0
+    fi
+    local behind
+    behind="$(git_ rev-list --count 'HEAD..@{u}' 2>/dev/null || echo 0)"
+    echo "state=$([ "$behind" -gt 0 ] && echo behind || echo uptodate)"
+    echo "behind=$behind"
+    echo "local=$(git_ log -1 --format=%h)"
+    echo "date=$(git_ log -1 --format=%cs)"
+    echo "subject=$(git_ log -1 --format=%s)"
+    echo "remote=$(git_ log -1 --format=%h '@{u}' 2>/dev/null)"
+    git_ log -15 --format='commit=%h %s' 'HEAD..@{u}' 2>/dev/null
+}
+
+download() {
+    step "1/3 Downloading"
+    if [ ! -d "$REPO/.git" ]; then
+        say "Cloning $URL"
+        mkdir -p "$(dirname "$REPO")" && git clone "$URL" "$REPO" 2>&1 || return 1
+    else
+        say "Updating the clone"
+        git_ reset --hard -q
+        if ! git_ pull --ff-only 2>&1; then
+            say "Pull was not a simple update, syncing with the remote instead"
+            git_ fetch origin 2>&1 && git_ reset --hard '@{u}' 2>&1 || return 1
+        fi
+    fi
+    say "Now at: $(git_ log -1 --format='%h  %s')"
+}
+
+build() {
+    step "2/3 Building"
+    say "Compiling dwm (as your user, so the clone stays yours)"
+    make -C "$REPO" clean 2>&1 && make -C "$REPO" 2>&1
+}
+
+install_() {
+    step "3/3 Installing"
+    say "Installing with sudo"
+    if [ -t 0 ]; then
+        sudo make -C "$REPO" install 2>&1
+    else
+        sudo -S -p '' make -C "$REPO" install 2>&1     # the password comes in on stdin (Control Center)
+    fi
+}
+
+case "${1:-all}" in
+    status)   status ;;
+    download) download ;;
+    build)    build ;;
+    install)  install_ ;;
+    all)      download && build && install_ \
+                  && say "Done. Log out and back in (or restart dwm) to use the new version." \
+                  || { say "The update stopped because of an error (see above)."; exit 1; } ;;
+    *)        sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac
