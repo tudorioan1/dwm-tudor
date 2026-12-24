@@ -496,17 +496,12 @@ class ControlCenter(Gtk.Window):
     def ask_password(self, attempt):
         box, done = {"pw": None}, threading.Event()
         def show():
-            d = Gtk.Dialog(title="Password", transient_for=self, modal=True)
-            d.set_transient_for(self); d.set_modal(True); d.set_destroy_with_parent(True)
-            d.set_type_hint(Gdk.WindowTypeHint.DIALOG)
-            d.set_position(Gtk.WindowPosition.CENTER_ON_PARENT)
-            d.set_default_size(380, -1)
+            d = Gtk.Dialog(title="Password", transient_for=self, modal=True); d.set_default_size(380, -1)
             area = d.get_content_area(); area.set_spacing(12); area.set_border_width(20)
             area.pack_start(label("Enter your password to install the update" + ("  (try again)" if attempt else ""), wrap=True), False, False, 0)
             e = Gtk.Entry(); e.set_visibility(False); e.set_activates_default(True); area.pack_start(e, False, False, 0)
             d.add_button("Cancel", Gtk.ResponseType.CANCEL); d.add_button("Install", Gtk.ResponseType.OK); d.set_default_response(Gtk.ResponseType.OK)
             d.show_all()
-            d.present()
             if d.run() == Gtk.ResponseType.OK: box["pw"] = e.get_text()
             d.destroy(); done.set(); return False
         GLib.idle_add(show); done.wait()
@@ -520,9 +515,8 @@ class ControlCenter(Gtk.Window):
     # ── wallpaper picker ──
     def build_wallpaper(self):
         self.wall_dir = f"{HOME}/Pictures/backgrounds"; self.state_file = f"{CFG}/dwm-tudor/wallpaper-dir"
-        for f in (self.state_file, f"{CFG}/quickshell/wallpaper-picker/last-dir"):   # the old Quickshell picker kept it here
-            try: self.wall_dir = open(f).read().strip() or self.wall_dir; break
-            except OSError: pass
+        try: self.wall_dir = open(self.state_file).read().strip() or self.wall_dir
+        except OSError: pass
         self.wall_current = ""
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         row = Gtk.Box(spacing=8); row.pack_start(label("Folder", "dim"), False, False, 0)
