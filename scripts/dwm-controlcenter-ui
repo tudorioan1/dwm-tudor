@@ -95,7 +95,7 @@ button.flat-close:hover {{ background: {c['bg-alt']}; color: {c['fg']}; }}
 .pill.bad {{ border-color: {c['red']}; }}
 scrolledwindow {{ background: transparent; }}  scrollbar slider {{ background: {c['fg-alt']}; border-radius: 3px; min-width: 6px; }}
 scrollbar, scrollbar trough {{ background: transparent; border: none; }}
-.wall {{ border: 2px solid transparent; border-radius: 6px; padding: 2px; }}  .wall.on {{ border-color: {c['blue']}; }}
+/* Wallpaper selection is drawn by a non-interactive overlay above each thumbnail. */
 button.primary {{ background: {c['blue']}; }}  button.primary label {{ color: {c['bg']}; }}  button.primary:hover {{ background: {c['fg']}; }}
 button:disabled {{ opacity: 0.45; }}
 progressbar trough {{ background: {c['bg-alt']}; min-height: 6px; border-radius: 3px; border: none; }}
@@ -160,6 +160,46 @@ class Layout(Gtk.DrawingArea):
             col.parse(c["blue"]); Gdk.cairo_set_source_rgba(cr, col); cr.set_line_width(1); cr.rectangle(*rect); cr.stroke()
             col.parse(c["fg"]); Gdk.cairo_set_source_rgba(cr, col); cr.set_font_size(15)
             cr.move_to(rect[0] + rect[2] / 2 - 20, rect[1] + rect[3] / 2 + 5); cr.show_text(n)
+
+
+class SelectionOutline(Gtk.DrawingArea):
+    """Draw the selected-wallpaper frame above the thumbnail, never behind it."""
+    def __init__(self, owner):
+        super().__init__()
+        self.owner = owner
+        self.selected = False
+        self.set_hexpand(True); self.set_vexpand(True)
+        self.set_halign(Gtk.Align.FILL); self.set_valign(Gtk.Align.FILL)
+
+    def set_selected(self, selected):
+        selected = bool(selected)
+        if self.selected != selected:
+            self.selected = selected
+            self.queue_draw()
+
+    def do_draw(self, cr):
+        if not self.selected:
+            return False
+        width, height = self.get_allocated_width(), self.get_allocated_height()
+        if width < 4 or height < 4:
+            return False
+        color = Gdk.RGBA()
+        color.parse(self.owner.colors.get("blue", "#81a1c1"))
+        Gdk.cairo_set_source_rgba(cr, color)
+        line, radius = 2.0, 6.0
+        x = y = line / 2.0
+        right, bottom = width - line / 2.0, height - line / 2.0
+        radius = min(radius, (right - x) / 2.0, (bottom - y) / 2.0)
+        cr.set_line_width(line)
+        cr.new_sub_path()
+        cr.arc(right - radius, y + radius, radius, -1.57079632679, 0.0)
+        cr.arc(right - radius, bottom - radius, radius, 0.0, 1.57079632679)
+        cr.arc(x + radius, bottom - radius, radius, 1.57079632679, 3.14159265359)
+        cr.arc(x + radius, y + radius, radius, 3.14159265359, 4.71238898038)
+        cr.close_path()
+        cr.stroke()
+        return False
+
 
 class ControlCenter(Gtk.Window):
     def __init__(self, page=None, only=None):
@@ -515,8 +555,9 @@ class ControlCenter(Gtk.Window):
     # ── wallpaper picker ──
     def build_wallpaper(self):
         self.wall_dir = f"{HOME}/Pictures/backgrounds"; self.state_file = f"{CFG}/dwm-tudor/wallpaper-dir"
-        try: self.wall_dir = open(self.state_file).read().strip() or self.wall_dir
-        except OSError: pass
+        for f in (self.state_file, f"{CFG}/quickshell/wallpaper-picker/last-dir"):   # the old Quickshell picker kept it here
+            try: self.wall_dir = open(f).read().strip() or self.wall_dir; break
+            except OSError: pass
         self.wall_current = ""
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         row = Gtk.Box(spacing=8); row.pack_start(label("Folder", "dim"), False, False, 0)
@@ -554,12 +595,23 @@ class ControlCenter(Gtk.Window):
         cache = f"{HOME}/.cache/dwm-tudor/thumbs"; os.makedirs(cache, exist_ok=True); gen = self.gen = self.gen + 1
         for name in files:
             path = f"{self.wall_dir}/{name}"
-            ev = Gtk.EventBox(); ev.get_style_context().add_class("wall"); ev.set_size_request(142, -1)
+            ev = Gtk.EventBox(); ev.set_size_request(142, -1)
+            overlay = Gtk.Overlay()
             vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            # Keep the image inside the outline so the frame remains visible on every edge.
+            vb.set_margin_start(4); vb.set_margin_end(4)
+            vb.set_margin_top(4); vb.set_margin_bottom(4)
             img = Gtk.Image(); img.set_size_request(134, 80)
             vb.pack_start(img, False, False, 0); vb.pack_start(label(name, "dim", 0.5, True), False, False, 0)
-            ev.add(vb); ev.connect("button-press-event", lambda w, e, p=path, x=ev: self.set_wallpaper(p, x)); ev._path = path
-            if path == self.wall_current: ev.get_style_context().add_class("on")
+            outline = SelectionOutline(self)
+            overlay.add(vb)
+            overlay.add_overlay(outline)
+            # Keep the outline visible while allowing clicks to reach the wallpaper tile.
+            overlay.set_overlay_pass_through(outline, True)
+            ev.add(overlay)
+            ev.connect("button-press-event", lambda w, e, p=path, x=ev: self.set_wallpaper(p, x))
+            ev._path = path; ev._image = img; ev._outline = outline
+            outline.set_selected(path == self.wall_current)
             self.wall_flow.add(ev)
         self.wall_flow.show_all()
         threading.Thread(target=self.load_thumbs, args=(files, cache, gen), daemon=True).start()
@@ -580,14 +632,19 @@ class ControlCenter(Gtk.Window):
     def put_thumb(self, gen, idx, pb):
         if gen != self.gen: return False
         child = self.wall_flow.get_child_at_index(idx)
-        if child: child.get_child().get_child().get_children()[0].set_from_pixbuf(pb)
+        if child:
+            tile = child.get_child()
+            if tile and hasattr(tile, "_image"):
+                tile._image.set_from_pixbuf(pb)
         return False
 
     def set_wallpaper(self, path, ev):
         subprocess.Popen(["feh", "--bg-fill", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.wall_current = path
         for c in self.wall_flow.get_children():
-            w = c.get_child(); (w.get_style_context().add_class if getattr(w, "_path", "") == path else w.get_style_context().remove_class)("on")
+            tile = c.get_child()
+            if tile and hasattr(tile, "_outline"):
+                tile._outline.set_selected(getattr(tile, "_path", "") == path)
 
 def main():
     args = sys.argv[1:]; page = os.environ.get("DWM_CC_PAGE") or None; only = None
