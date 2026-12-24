@@ -514,7 +514,7 @@ page() {
                 row tagstyle:classic "Original · Classic" "Project default: active numeral uses the accent color without a background" on
             fi ;;
         bar)
-            for t in "pulseaudio:Volume" "cpu:CPU" "memory:Memory" "keyboard:Keyboard Layout" "controlcenter:Control Center Icon" "seconds:Show Seconds"; do
+            for t in "pulseaudio:Volume" "cpu:CPU" "memory:Memory" "temperature:CPU Temperature" "keyboard:Keyboard Layout" "controlcenter:Control Center Icon" "seconds:Show Seconds"; do
                 if grep -qx "${t%%:*}" "$CFG/dwm-tudor/bar-hidden" 2>/dev/null; then row "bar:${t%%:*}" "${t#*:}" "Hidden"
                 else row "bar:${t%%:*}" "${t#*:}" "Shown" on; fi
             done ;;
