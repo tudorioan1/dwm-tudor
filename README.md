@@ -18,10 +18,6 @@
 
 
 A minimalist and fast desktop experience built for keyboard-driven work. It includes numerous patches and customizations for a productive workflow on **Arch Linux, Fedora and Debian/Ubuntu** with X11 (Wayland is not supported).
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/6dec0483-134f-4a72-a866-c036b611268f" />
-
-
-
 
 
 
@@ -70,6 +66,31 @@ openSUSE Tumbleweed :
 ```bash
 git clone https://github.com/tudorioan1/dwm-tudor && cd dwm-tudor && chmod +x ./install-opensuse.sh && ./install-opensuse.sh
 ```
+
+
+## Screenshots
+<table>
+  <tr>
+    <td align="center">
+      <b>Desktop</b><br><br>
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/6dec0483-134f-4a72-a866-c036b611268f" />
+    </td>
+  </tr>
+</table>
+<table>
+  <tr>
+    <td align="center">
+      <b>Rofi App Launcher</b><br><br>
+      <img src="screenshots/rofi-launcher.png" width="480" alt="Rofi Launcher">
+    </td>
+    <td align="center">
+      <b>Control Center</b><br><br>
+      <img src="screenshots/controlcenter.png" width="480" alt="DWM Tudor Control Center">
+    </td>
+  </tr>
+</table>
+
+
 
 ### What the installers add
 
