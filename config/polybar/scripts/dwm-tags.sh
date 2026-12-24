@@ -65,24 +65,29 @@ fi
     for ((i=0; i<NUM_TAGS; i++)); do
         tag=$((i + 1))
         roman_tag="${ROMAN_TAGS[$i]:-$tag}"
+        # Polybar action tags make every workspace clickable. DWM handles the
+        # EWMH _NET_CURRENT_DESKTOP request and switches the selected monitor
+        # to the matching tag (desktop indices are zero-based).
+        click_open="%{A1:xdotool set_desktop ${i}:}"
+        click_close="%{A}"
+
         if [ "$i" = "$current" ]; then
             if [ "$TAG_STYLE" = "highlighted" ]; then
-                # Alternate style from the optional dwm-tags.sh: subtle active
-                # background and accent underline, while keeping theme colors.
-                output+="%{B${COLOR_BG_ALT}}%{u${COLOR_ACTIVE}}%{+u} %{F${COLOR_ACTIVE_TEXT}}%{T${FONT_ACTIVE}}$roman_tag%{T-}%{F-} %{-u}%{B-} "
+                # Alternate style: subtle active background and accent underline.
+                output+="${click_open}%{B${COLOR_BG_ALT}}%{u${COLOR_ACTIVE}}%{+u} %{F${COLOR_ACTIVE_TEXT}}%{T${FONT_ACTIVE}}$roman_tag%{T-}%{F-} %{-u}%{B-}${click_close} "
             else
                 # Original project style: accent-colored numeral, no background.
-                output+="%{F${COLOR_ACTIVE}}%{T${FONT_ACTIVE}}$roman_tag%{T-}%{F-} "
+                output+="${click_open}%{F${COLOR_ACTIVE}}%{T${FONT_ACTIVE}}$roman_tag%{T-}%{F-}${click_close} "
             fi
         elif [ "${urgent_tags[$i]}" = "1" ]; then
             # Urgent tag (has urgent window)
-            output+="%{F${COLOR_URGENT}}%{T${FONT_URGENT}}$roman_tag%{T-}%{F-} "
+            output+="${click_open}%{F${COLOR_URGENT}}%{T${FONT_URGENT}}$roman_tag%{T-}%{F-}${click_close} "
         elif [ "${occupied_tags[$i]}" = "1" ]; then
             # Occupied tag (has windows)
-            output+="%{F${COLOR_OCCUPIED}}%{T${FONT_OCCUPIED}}$roman_tag%{T-}%{F-} "
+            output+="${click_open}%{F${COLOR_OCCUPIED}}%{T${FONT_OCCUPIED}}$roman_tag%{T-}%{F-}${click_close} "
         else
             # Empty tag (no windows, still shown but dimmed)
-            output+="%{F${COLOR_EMPTY}}%{T${FONT_EMPTY}}$roman_tag%{T-}%{F-} "
+            output+="${click_open}%{F${COLOR_EMPTY}}%{T${FONT_EMPTY}}$roman_tag%{T-}%{F-}${click_close} "
         fi
     done
 
