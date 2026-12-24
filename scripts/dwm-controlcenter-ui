@@ -38,7 +38,7 @@ SEARCH_INDEX = [
     ('Update dwm-tudor', 'Download and install the latest version', 'update updater upgrade git pull version latest new release download install', 'update', 'update'),
     ('Wallpaper picker', 'Browse and apply background images', 'wallpaper background backdrop image pictures photo desktop appearance', 'appearance', 'wallpaper'),
     ('Clock format', 'Change the Polybar clock and date format', 'clock time date format polybar seconds 12 24 hour', 'appearance', 'clock'),
-    ('Bar widgets', 'Show or hide desktop bar modules', 'bar polybar widgets modules cpu memory volume keyboard seconds appearance', 'appearance', 'bar'),
+    ('Bar widgets', 'Show or hide desktop bar modules', 'bar polybar widgets modules cpu memory temperature volume keyboard seconds appearance', 'appearance', 'bar'),
     ('Workspace tag style', 'Choose the active-tag appearance in Polybar', 'workspace workspaces tags dwm-tags polybar roman numerals active highlight appearance', 'appearance', 'tags'),
     ('Sleep timer', 'Set automatic suspend after inactivity', 'sleep suspend auto idle inactivity timer minutes power', 'power', 'sleep'),
     ('Screen timeout', 'Turn the display off after inactivity', 'screen display off dpms monitor timeout power', 'power', 'screen'),
