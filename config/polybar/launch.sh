@@ -34,30 +34,47 @@ if command ls /sys/class/power_supply/ 2>/dev/null | command grep -q '^BAT'; the
 	export DWM_ADAPTER=$(command ls /sys/class/power_supply/ 2>/dev/null | command grep -Ev '^BAT' | head -1)
 fi
 
-# Widgets hidden in Control Center -> Appearance -> Bar Widgets: run a filtered copy of the config
+# Apply Control Center -> Appearance -> Bar Widgets preferences to a runtime
+# copy of the selected config. Clock seconds are handled independently from
+# the chosen date/time format, so they work with every Clock Format preset.
 HIDDEN="${XDG_CONFIG_HOME:-$HOME/.config}/dwm-tudor/bar-hidden"
+FILTER=()
+SHOW_SECONDS=1
 if [ -s "$HIDDEN" ]; then
-    FILTER=()
-    while read -r item; do
+    while IFS= read -r item; do
         case "$item" in
-            seconds) FILTER+=(-e '/^time\(-alt\)\? = /s/:%S//') ;;
+            seconds) SHOW_SECONDS=0 ;;
             ?*)      FILTER+=(-e "/^modules-right = /s/ $item\\b//") ;;
         esac
     done < "$HIDDEN"
-    OUT="${XDG_RUNTIME_DIR:-/tmp}/dwm-polybar-$UID"
-    mkdir -p "$OUT"
-    # date.ini is pulled in through include-modules.ini, so inline the includes first
-    awk -v home="$HOME" '
-        function emit(f,   line, inc) {
-            while ((getline line < f) > 0) {
-                if (line ~ /^include-file[ \t]*=/) { inc = line; sub(/^[^=]*=[ \t]*/, "", inc); sub(/\$HOME/, home, inc); emit(inc) }
-                else print line
-            }
-            close(f)
-        }
-        BEGIN { emit(ARGV[1]); exit }' "$CONFIG_FILE" | sed "${FILTER[@]}" > "$OUT/config.ini"
-    CONFIG_FILE="$OUT/config.ini"
 fi
+OUT="${XDG_RUNTIME_DIR:-/tmp}/dwm-polybar-$UID"
+mkdir -p "$OUT"
+# date.ini is pulled in through include-modules.ini, so inline includes first.
+# If no modules are hidden, skip sed (which otherwise expects a script on stdin).
+awk -v home="$HOME" '
+    function emit(f,   line, inc) {
+        while ((getline line < f) > 0) {
+            if (line ~ /^include-file[ \t]*=/) { inc = line; sub(/^[^=]*=[ \t]*/, "", inc); sub(/\$HOME/, home, inc); emit(inc) }
+            else print line
+        }
+        close(f)
+    }
+    BEGIN { emit(ARGV[1]); exit }' "$CONFIG_FILE" |
+    { if ((${#FILTER[@]})); then sed "${FILTER[@]}"; else cat; fi; } |
+    awk -v show_seconds="$SHOW_SECONDS" '
+        /^time(-alt)?[ \t]*=/ {
+            if (show_seconds) {
+                # Add seconds after minutes for 24-hour and 12-hour formats.
+                if ($0 !~ /%S/) sub(/%M/, "%M:%S")
+            } else {
+                # Keep the selected format but omit seconds when the widget is off.
+                gsub(/:%S/, "")
+            }
+        }
+        { print }
+    ' > "$OUT/config.ini"
+CONFIG_FILE="$OUT/config.ini"
 
 # Check if xrandr is available and get monitor list
 if command -v xrandr > /dev/null 2>&1; then
