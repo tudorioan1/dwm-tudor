@@ -1606,6 +1606,10 @@ manage(Window w, XWindowAttributes *wa)
 		c->isabove = 1;
 		c->x = c->mon->wx + (c->mon->ww - WIDTH(c)) / 2;
 		c->y = c->mon->wy + (c->mon->wh - HEIGHT(c)) / 2;
+	} else if (t && t->isabove) {
+		/* Dialogs transient for a pinned utility must inherit its stacking
+		 * priority, otherwise restack() can cover the dialog with its parent. */
+		c->isabove = 1;
 	}
 	if (!c->isfloating)
 		c->isfloating = c->oldstate = trans != None || c->isfixed;
@@ -2174,6 +2178,20 @@ resizemouse(const Arg *arg)
 	}
 }
 
+/* Raise pinned utility windows from the bottom of the stack to the top.
+ * Newer transient dialogs are nearer the stack head, so they must be raised
+ * after their pinned parent (for example, the updater password dialog over
+ * the Control Center). */
+static void
+raiseabove(Client *c)
+{
+	if (!c)
+		return;
+	raiseabove(c->snext);
+	if (c->isabove && ISVISIBLE(c))
+		XRaiseWindow(dpy, c->win);
+}
+
 void
 restack(Monitor *m)
 {
@@ -2183,9 +2201,7 @@ restack(Monitor *m)
 
 	drawbar(m);
 	if (!m->sel) {
-		for (c = m->stack; c; c = c->snext)
-			if (c->isabove && ISVISIBLE(c))
-				XRaiseWindow(dpy, c->win);
+		raiseabove(m->stack);
 		return;
 	}
 	if (m->sel->isfloating || !m->lt[m->sellt]->arrange)
@@ -2199,10 +2215,9 @@ restack(Monitor *m)
 				wc.sibling = c->win;
 			}
 	}
-	/* Re-raise pinned utilities after DWM's normal stacking pass. */
-	for (c = m->stack; c; c = c->snext)
-		if (c->isabove && ISVISIBLE(c))
-			XRaiseWindow(dpy, c->win);
+	/* Re-raise pinned utilities after DWM's normal stacking pass, keeping
+	 * transient dialogs above their parent utility windows. */
+	raiseabove(m->stack);
 	XSync(dpy, False);
 	while (XCheckMaskEvent(dpy, EnterWindowMask, &ev));
 }
