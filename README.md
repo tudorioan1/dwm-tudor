@@ -21,13 +21,13 @@ A minimalist and fast desktop experience built for keyboard-driven work. It incl
 
 
 
-## Patches & Features
+## Desktop Features & Integrations
 
-- **Polybar** integration (replaces dwm built-in bar)
+- **Polybar desktop bar** — replaces the built-in dwm bar and supports a separate bar on each monitor.
 - **Window swallowing** — terminals absorb child GUI windows
 - **EWMH** compliance — proper desktop/tag reporting for external tools
 - **Pertag** — independent layouts, master counts, and sizing per tag
-- **Cfact** — per-window sizing in tiled layouts
+- **Flexible tiling (Cfact)** — adjust the size factor of individual windows in tiled layouts.
 - **Movestack** — reorder windows in the stack with keybinds
 - **Systray** — built-in system tray (disabled by default when using Polybar)
 - **Fullscreen** — actual and fake fullscreen toggle (3-state)
