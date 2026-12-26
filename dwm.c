@@ -266,6 +266,7 @@ static void setviewport(void);
 static void seturgent(Client *c, int urg);
 static void sigchld(int unused);
 static void sigterm_handler(int sig);
+static void sigusr2_handler(int sig);
 static void showhide(Client *c);
 static void sigstatusbar(const Arg *arg);
 static void spawn(const Arg *arg);
@@ -313,6 +314,7 @@ static void load_rules_toml(const char *user_path, const char *default_path);
 static void notify_bad_config(const char *filename, const char *reason);
 static void reload_config(void);
 static void setup_inotify(void);
+static void load_bar_position(void);
 static void *toml_alloc(size_t sz);
 
 /* variables */
@@ -385,8 +387,12 @@ static char          toml_config_dir[PATH_MAX];
 static char          toml_hotkeys_path[PATH_MAX];
 static char          toml_themes_path[PATH_MAX];
 static char          toml_rules_path[PATH_MAX];
-/* Pending reload flag set by SIGUSR1 */
+static char          bar_position_path[PATH_MAX];
+/* Runtime Polybar placement; initialized from config.def.h and user preference. */
+static int           runtime_topbar = 1;
+/* Pending reload flags set by SIGUSR1 (config) and SIGUSR2 (bar placement). */
 static volatile sig_atomic_t sig_reload_pending = 0;
+static volatile sig_atomic_t sig_barpos_pending = 0;
 static volatile sig_atomic_t sigterm_pending = 0;
 /* Arena allocator for TOML-loaded spawn argv data */
 #define TOML_ARENA_CAP 65536u
@@ -953,7 +959,7 @@ createmon(void)
 	m->mfact = mfact;
 	m->nmaster = nmaster;
 	m->showbar = showbar;
-	m->topbar = topbar;
+	m->topbar = runtime_topbar;
 	m->bh = bh;
 	m->lt[0] = &layouts[0];
 	m->lt[1] = &layouts[1 % LENGTH(layouts)];
@@ -2240,10 +2246,14 @@ run(void)
 		}
 		if (!running || sigterm_pending) break;
 
-		/* Handle SIGUSR1-triggered reload */
+		/* Handle SIGUSR1 config reload and SIGUSR2 bar-position update. */
 		if (sig_reload_pending) {
 			sig_reload_pending = 0;
 			reload_config();
+		}
+		if (sig_barpos_pending) {
+			sig_barpos_pending = 0;
+			load_bar_position();
 		}
 
 		FD_ZERO(&rfds);
@@ -2778,6 +2788,14 @@ sigterm_handler(int sig)
 	sigterm_pending = 1;
 }
 
+/* Update Polybar placement without triggering a full theme/config reload. */
+static void
+sigusr2_handler(int sig)
+{
+	(void)sig;
+	sig_barpos_pending = 1;
+}
+
 static void *
 toml_alloc(size_t sz)
 {
@@ -3280,8 +3298,39 @@ load_rules_toml(const char *user_path, const char *default_path)
 }
 
 static void
+load_bar_position(void)
+{
+	FILE *fp;
+	char value[32] = {0};
+	int new_topbar = runtime_topbar;
+	Monitor *m;
+
+	if (bar_position_path[0] && (fp = fopen(bar_position_path, "r")) != NULL) {
+		if (fgets(value, sizeof value, fp)) {
+			value[strcspn(value, "\r\n")] = '\0';
+			if (!strcmp(value, "top"))
+				new_topbar = 1;
+			else if (!strcmp(value, "bottom"))
+				new_topbar = 0;
+		}
+		fclose(fp);
+	}
+
+	if (new_topbar == runtime_topbar)
+		return;
+
+	runtime_topbar = new_topbar;
+	for (m = mons; m; m = m->next) {
+		m->topbar = runtime_topbar;
+		updatebarpos(m);
+		arrange(m);
+	}
+}
+
+static void
 reload_config(void)
 {
+	load_bar_position();
 	load_hotkeys_toml(toml_hotkeys_path, toml_hotkeys_default_path);
 	load_themes_toml(toml_themes_path,   toml_themes_default_path);
 	load_rules_toml(toml_rules_path,     toml_rules_default_path);
@@ -3312,6 +3361,14 @@ setup_inotify(void)
 	if (!home) return;
 
 	/* User-editable config: ~/.config/dwm-tudor/ */
+	const char *xdg_config_home = getenv("XDG_CONFIG_HOME");
+	if (xdg_config_home && *xdg_config_home)
+		snprintf(bar_position_path, sizeof(bar_position_path),
+		         "%s/dwm-tudor/bar-position", xdg_config_home);
+	else
+		snprintf(bar_position_path, sizeof(bar_position_path),
+		         "%s/.config/dwm-tudor/bar-position", home);
+
 	snprintf(toml_config_dir,   sizeof(toml_config_dir),
 	         "%s/.config/dwm-tudor", home);
 	snprintf(toml_hotkeys_path, sizeof(toml_hotkeys_path),
@@ -3377,6 +3434,7 @@ setup(void)
 		die("no fonts could be loaded.");
 	lrpad = drw->fonts->h;
 	bh = 0; /* Polybar provides its own bar */
+	runtime_topbar = topbar; /* config.h remains the default when no user preference exists */
 	updategeom();
 	/* Initialize monitor-specific tags after geometry is set up */
 	initmonitortags();
@@ -3449,6 +3507,7 @@ setup(void)
 	XSelectInput(dpy, root, wa.event_mask);
 	/* Install signal handlers before loading config and entering the event loop. */
 	signal(SIGUSR1, sigusr1_handler);
+	signal(SIGUSR2, sigusr2_handler);
 	signal(SIGTERM, sigterm_handler);
 	signal(SIGINT, sigterm_handler);
 	setup_inotify();

@@ -38,6 +38,13 @@ fi
 # copy of the selected config. Clock seconds are handled independently from
 # the chosen date/time format, so they work with every Clock Format preset.
 HIDDEN="${XDG_CONFIG_HOME:-$HOME/.config}/dwm-tudor/bar-hidden"
+BAR_POSITION_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/dwm-tudor/bar-position"
+BAR_POSITION="$(cat "$BAR_POSITION_FILE" 2>/dev/null || true)"
+BAR_BOTTOM=""
+case "$BAR_POSITION" in
+    top)    BAR_BOTTOM=false ;;
+    bottom) BAR_BOTTOM=true ;;
+esac
 FILTER=()
 SHOW_SECONDS=1
 if [ -s "$HIDDEN" ]; then
@@ -62,7 +69,8 @@ awk -v home="$HOME" '
     }
     BEGIN { emit(ARGV[1]); exit }' "$CONFIG_FILE" |
     { if ((${#FILTER[@]})); then sed "${FILTER[@]}"; else cat; fi; } |
-    awk -v show_seconds="$SHOW_SECONDS" '
+    awk -v show_seconds="$SHOW_SECONDS" -v bar_bottom="$BAR_BOTTOM" '
+        /^[ \t]*bottom[ \t]*=/ { if (bar_bottom != "") sub(/=.*/, "= " bar_bottom) }
         /^time(-alt)?[ \t]*=/ {
             if (show_seconds) {
                 # Add seconds after minutes for 24-hour and 12-hour formats.

@@ -24,6 +24,7 @@ ROFI_DIR="$HOME/.config/rofi"
 BG_DIR="$HOME/Pictures/backgrounds"
 PICOM_DISABLED_FILE="$CFG/dwm-tudor/picom-disabled"
 TAG_STYLE_FILE="$CFG/dwm-tudor/tag-style"
+BAR_POSITION_FILE="$CFG/dwm-tudor/bar-position"
 
 # Background services started here belong to the same supervised group as autostart.sh.
 managed_spawn() {
@@ -459,7 +460,7 @@ set_theme() {
 mins() { case "$1" in 0) echo Never ;; 1) echo "1 minute" ;; *) echo "$1 minutes" ;; esac ; }
 
 page() {
-    local m cur t f
+    local m cur t f bar_position bar_position_label
     case "$1" in
         health) health_page ;;
         fix)
@@ -492,6 +493,10 @@ page() {
             cur="$(awk -F'"' '/^\[active\]/{a=1} a && /^theme[[:space:]]*=/{print $2; exit}' "$(themes_file)")"
             row page:themes "Select Theme" "Current: $cur"
             row page:bar "Bar Widgets" "Show or hide polybar items"
+            bar_position="$(cat "$BAR_POSITION_FILE" 2>/dev/null || echo top)"
+            [ "$bar_position" = bottom ] || bar_position=top
+            [ "$bar_position" = bottom ] && bar_position_label="Bottom" || bar_position_label="Top"
+            row page:barpos "Bar Position" "Current: $bar_position_label"
             tag_style="$(cat "$TAG_STYLE_FILE" 2>/dev/null || echo classic)"
             [ "$tag_style" = highlighted ] && tag_style="Highlighted · Roman" || tag_style="Original · Classic"
             row page:tags "Workspace Tags" "Style: $tag_style"
@@ -512,6 +517,16 @@ page() {
             else
                 row tagstyle:highlighted "Highlighted · Roman" "Screenshot style: active tag gets a subtle background and accent underline"
                 row tagstyle:classic "Original · Classic" "Project default: active numeral uses the accent color without a background" on
+            fi ;;
+        barpos)
+            bar_position="$(cat "$BAR_POSITION_FILE" 2>/dev/null || echo top)"
+            [ "$bar_position" = bottom ] || bar_position=top
+            if [ "$bar_position" = top ]; then
+                row barpos:top "Top of the screen" "Polybar stays at the top; DWM reserves space below it." on
+                row barpos:bottom "Bottom of the screen" "Polybar stays at the bottom; DWM reserves space above it."
+            else
+                row barpos:top "Top of the screen" "Polybar stays at the top; DWM reserves space below it."
+                row barpos:bottom "Bottom of the screen" "Polybar stays at the bottom; DWM reserves space above it." on
             fi ;;
         bar)
             for t in "pulseaudio:Volume" "cpu:CPU" "memory:Memory" "temperature:CPU Temperature" "keyboard:Keyboard Layout" "controlcenter:Control Center Icon" "seconds:Show Seconds"; do
@@ -620,6 +635,7 @@ toggle_picom_effects() {
 }
 
 act() {
+    local position tmp
     case "$1" in
         apps)       setsid rofi -show drun & ;;
         windows)    setsid rofi -show window & ;;
@@ -633,6 +649,20 @@ act() {
         dunst)      managed_kill dunst || true; sleep 0.3; managed_spawn dunst; sleep 0.3; notify "Dunst restarted" ;;
         polybar)    managed_spawn "$POLYBAR_DIR/launch.sh" ;;
         compositor) toggle_picom_effects ;;
+        barpos:*)
+            position="${1#barpos:}"
+            case "$position" in top|bottom) ;; *) exit 2 ;; esac
+            mkdir -p "${BAR_POSITION_FILE%/*}"
+            tmp="${BAR_POSITION_FILE}.tmp.$$"
+            printf '%s\n' "$position" > "$tmp" && mv -f "$tmp" "$BAR_POSITION_FILE" || { rm -f "$tmp"; exit 1; }
+            # SIGUSR2 makes DWM recalculate the usable area before Polybar is relaunched.
+            pkill -USR2 -u "$(id -u)" -x dwm 2>/dev/null || true
+            managed_spawn "$POLYBAR_DIR/launch.sh"
+            if [ "$position" = bottom ]; then
+                notify "Bar moved to bottom" "DWM now reserves the bottom edge for Polybar."
+            else
+                notify "Bar moved to top" "DWM now reserves the top edge for Polybar."
+            fi ;;
         tagstyle:*)
             style="${1#tagstyle:}"
             case "$style" in highlighted|classic) ;; *) exit 2 ;; esac

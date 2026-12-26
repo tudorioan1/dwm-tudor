@@ -18,12 +18,12 @@ SECTIONS = [("health", "System Health", "Checks and fixes"), ("actions", "Quick 
             ("display", "Displays", "Resolution and layout"), ("input", "Input", "Mouse and touchpad"),
             ("network", "Network", "Interfaces and Wi-Fi"), ("bluetooth", "Bluetooth", "Adapters and devices"),
             ("audio", "Audio", "Outputs, inputs, volume"), ("power", "Power", "Sleep, lock, screen"),
-            ("appearance", "Appearance", "Theme, clock, cursor"), ("defaults", "Default Apps", "mimeapps.list"),
+            ("appearance", "Appearance", "Theme, bar, clock, cursor"), ("defaults", "Default Apps", "mimeapps.list"),
             ("keys", "Keybindings", "Shortcuts"), ("update", "Updates", "Get the latest dwm-tudor"),
             ("info", "System Info", "About this machine")]
 TITLES = {"themes": "Select Theme", "bar": "Bar Widgets", "clock": "Clock Format", "cursor": "Cursor", "icons": "Icon Theme",
           "sleep": "Sleep Timer", "screen": "Turn Screen Off", "lock": "Auto Lock", "fix": "Fix", "wallpaper": "Wallpaper Picker",
-          "search": "Search results", "tags": "Workspace Tags"}
+          "search": "Search results", "tags": "Workspace Tags", "barpos": "Bar Position"}
 QUIT_AFTER = {"installer", "checkdeps", "network", "gtk", "folder", "polycfg", "powermenu", "apps", "windows"}
 SEARCH_INDEX = [
     ('System Health', 'Dependency checks, services and fixes', 'health status check checks dependencies packages services missing errors diagnostics repair fix', 'health', 'health'),
@@ -40,6 +40,7 @@ SEARCH_INDEX = [
     ('Clock format', 'Change the Polybar clock and date format', 'clock time date format polybar seconds 12 24 hour', 'appearance', 'clock'),
     ('Bar widgets', 'Show or hide desktop bar modules', 'bar polybar widgets modules cpu memory temperature volume keyboard seconds appearance', 'appearance', 'bar'),
     ('Workspace tag style', 'Choose the active-tag appearance in Polybar', 'workspace workspaces tags dwm-tags polybar roman numerals active highlight appearance', 'appearance', 'tags'),
+    ('Bar position', 'Move Polybar to the top or bottom and reserve that edge for windows', 'bar position top bottom polybar dock panel edge appearance', 'appearance', 'barpos'),
     ('Sleep timer', 'Set automatic suspend after inactivity', 'sleep suspend auto idle inactivity timer minutes power', 'power', 'sleep'),
     ('Screen timeout', 'Turn the display off after inactivity', 'screen display off dpms monitor timeout power', 'power', 'screen'),
     ('Auto lock', 'Set when the session locks', 'lock locker screen security timeout inactivity power', 'power', 'lock'),
@@ -307,6 +308,7 @@ class ControlCenter(Gtk.Window):
         elif self.page == "health": self.render_health(rows)
         elif self.page == "cursor": self.render_cursor(rows)
         elif self.page == "tags": self.render_tags(rows)
+        elif self.page == "barpos": self.render_barpos(rows)
         else:
             for r in rows: self.rows_box.pack_start(self.make_row(r), False, False, 0)
         self.rows_box.show_all()
@@ -430,6 +432,66 @@ class ControlCenter(Gtk.Window):
             preview_box.pack_start(status, False, False, 0)
             content.pack_end(preview_box, False, False, 0)
 
+            card.connect("button-press-event",
+                         lambda w, e, i=rid: self.activate(i) if e.button == 1 else False)
+            choices.pack_start(card, False, False, 0)
+
+        self.rows_box.pack_start(choices, False, False, 4)
+
+    def render_barpos(self, rows):
+        intro = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+        intro.pack_start(label("BAR POSITION", "section"), False, False, 0)
+        intro.pack_start(label(
+            "Choose where Polybar sits. DWM will reserve that edge so tiled and floating windows stay clear of the bar.",
+            "dim", wrap=True), False, False, 0)
+        self.rows_box.pack_start(intro, False, False, 0)
+
+        choices = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=13)
+        for r in rows:
+            rid, title, detail, state = r[:4]
+            position = rid.split(":", 1)[1] if ":" in rid else "top"
+            card = Gtk.EventBox()
+            card.set_visible_window(True)
+            card.get_style_context().add_class("tag-card")
+            if state == "on": card.get_style_context().add_class("selected")
+            card.set_size_request(-1, 92)
+
+            content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=20)
+            content.set_valign(Gtk.Align.CENTER)
+            card.add(content)
+
+            description = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+            description.set_hexpand(True)
+            description.set_valign(Gtk.Align.CENTER)
+            description.pack_start(label(title, "tag-title"), False, False, 0)
+            detail_label = label(detail, "dim", wrap=True)
+            detail_label.set_max_width_chars(58)
+            description.pack_start(detail_label, False, False, 0)
+            content.pack_start(description, True, True, 0)
+
+            preview = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            preview.set_size_request(112, 52)
+            preview.set_valign(Gtk.Align.CENTER)
+            preview.get_style_context().add_class("tag-preview")
+            marker_top = label("━━━━━━━━", "accent", xalign=0.5)
+            marker_bottom = label("━━━━━━━━", "accent", xalign=0.5)
+            monitor = label("DESKTOP", "dim", xalign=0.5)
+            if position == "top":
+                preview.pack_start(marker_top, False, False, 0)
+                preview.pack_start(monitor, True, True, 0)
+                preview.pack_end(marker_bottom, False, False, 0)
+                marker_bottom.set_opacity(0.25)
+            else:
+                preview.pack_start(marker_top, False, False, 0)
+                preview.pack_start(monitor, True, True, 0)
+                preview.pack_end(marker_bottom, False, False, 0)
+                marker_top.set_opacity(0.25)
+            content.pack_end(preview, False, False, 0)
+
+            status_text = "CURRENTLY ACTIVE" if state == "on" else "CLICK TO SELECT"
+            status = label(status_text, "tag-status active" if state == "on" else "tag-status idle")
+            status.set_halign(Gtk.Align.END)
+            content.pack_end(status, False, False, 0)
             card.connect("button-press-event",
                          lambda w, e, i=rid: self.activate(i) if e.button == 1 else False)
             choices.pack_start(card, False, False, 0)
