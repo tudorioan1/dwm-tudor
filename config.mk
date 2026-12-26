@@ -1,5 +1,5 @@
-# dwm version
-VERSION = 6.8
+# dwm-tudor version
+VERSION = tudor-v1.08
 
 # Customize below to fit your system
 
