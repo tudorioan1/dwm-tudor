@@ -289,7 +289,10 @@ textbox {
 textbox-uptime {
     expand: false;
     content: "$up";
-    padding: 6px 10px 2px 10px;
+    margin: 6px 10px 0 10px;
+    padding: 8px 0 2px 0;
+    border: 1px 0 0 0;
+    border-color: @bg1;
     horizontal-align: 0.5;
     text-color: @fg1;
 }
