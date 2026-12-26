@@ -6,7 +6,7 @@
   # **dwm - dynamic window manager**
   ### dwm is an extremely ***fast***, ***small***, and ***dynamic*** window manager for X.
   
-![DWM Version](https://img.shields.io/badge/DWM-6.8-005577?style=for-the-badge&logo=c&logoColor=white)
+![DWM Version](https://img.shields.io/badge/DWM_Tudor-v1.08-005577?style=for-the-badge&logo=c&logoColor=white)
 [![Last Commit](https://img.shields.io/github/last-commit/tudorioan1/dwm-tudor?style=for-the-badge&logo=github)](https://github.com/tudorioan1/dwm-tudor/commits)
 ![Made for Debian Arch Fedora](https://img.shields.io/badge/Made%20for-Debian%20%7C%20Arch%20%7C%20Fedora-1793D1?style=for-the-badge&logo=linux&logoColor=white)
 
