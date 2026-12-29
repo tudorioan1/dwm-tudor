@@ -13,7 +13,15 @@ set -e
 set -u
 
 # All supported choices
-all=(shutdown reboot lockscreen suspend hibernate logout)
+# Hibernate is only offered when it can work: it needs active swap on a disk (zram swap lives in
+# RAM and cannot hold a hibernation image). Hiding it avoids an entry that would just fail.
+has_swap() {
+    awk 'NR > 1 && $1 !~ /zram/ { found = 1 } END { exit !found }' "${DWM_SWAPS_FILE:-/proc/swaps}" 2>/dev/null
+}
+
+all=(shutdown reboot lockscreen suspend)
+has_swap && all+=(hibernate)
+all+=(logout)
 
 # By default, show all (i.e., just copy the array)
 show=("${all[@]}")
@@ -42,6 +50,7 @@ declare -A questions
 questions[lockscreen]="Lock now?"
 questions[logout]="Log out now?"
 questions[suspend]="Suspend now?"
+questions[hibernate]="Hibernate now?"
 questions[reboot]="Reboot now?"
 questions[shutdown]="Power off now?"
 
