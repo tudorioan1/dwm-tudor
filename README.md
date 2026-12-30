@@ -35,7 +35,7 @@ A minimalist and fast desktop experience built for keyboard-driven work. It incl
 - **Cursor Warp:** Configurable pointer warping, disabled by default.
 - **Noborder** — auto-remove borders when only one window is visible
 - **Multi-monitor** — Xinerama support with per-monitor Polybar bars
-- **Live theming** — 16 themes that restyle dwm, Polybar, rofi and the terminal at once
+- **Live theming** — 17 themes that restyle dwm, Polybar, rofi and the terminal at once
 - **Control Center** — compact GTK 3 settings panel (<kbd>SUPER</kbd> + <kbd>F1</kbd>) for themes, system health and quick actions
 - **Lock screen** — `dwm-lock` shows a random wallpaper from `~/Pictures/backgrounds` (scaled to the monitor's resolution) with a clock and a password box (your normal login password).
 - **Auto sleep** — the computer suspends after 15 minutes without input by default; change it (or turn it off) in the Control Center → *Sleep Timer*. Fullscreen windows never trigger it
