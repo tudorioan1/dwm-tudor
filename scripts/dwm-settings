@@ -87,14 +87,31 @@ def apply_clock():
         f.write_text(re.sub(r'^(time(?:-alt)? = ).*$', lambda m: m[1] + f'"{load()["clock"]}"', f.read_text(), flags=re.M))
 
 def add_theme():
-    """An existing themes.toml is never overwritten by make install: append the new themes to it."""
+    """An existing themes.toml is never overwritten by make install: add the new themes to it,
+    among the dark ones (the Control Center lists themes in file order)."""
     mine, new = CFG / "dwm-tudor/themes.toml", HOME / ".local/share/dwm-tudor/config/themes.toml"
     if not (mine.is_file() and new.is_file()): return
-    for name in ("github-dark", "darker-nord"):
-        if f"[theme.{name}]" in mine.read_text(): continue
-        # stop before the next section or its comment header
-        m = re.search(rf"^\[theme\.{name}\].*?(?=^\[|^#|\Z)", new.read_text(), re.M | re.S)
-        if m: mine.write_text(mine.read_text() + "\n" + m[0].rstrip() + "\n")
+    old = text = mine.read_text()
+    shipped = new.read_text()
+    for name in ("darker-nord", "github-dark"):
+        # a section ends before the next section or comment header
+        pat = re.compile(rf"(?:^# ──[^\n]*\n)?^\[theme\.{name}\].*?(?=^\[|^#|\Z)", re.M | re.S)
+        fresh, have = pat.search(shipped), pat.search(text)
+        if not fresh: continue
+        block = fresh[0]
+        light = re.search(r"(?:^# ═[^\n]*\n)?^# LIGHT THEMES|^\[theme\.catppuccin-latte\]", text, re.M)
+        if have:
+            # first darker-nord shades get the new ones; otherwise keep the user's own colours
+            if not (name == "darker-nord" and re.search(r'^polybar_bg\s*=\s*"#242933"', have[0], re.M)):
+                block = have[0]
+                if not light or have.start() < light.start(): continue
+            elif not light or have.start() < light.start():
+                text = text[:have.start()] + block.rstrip() + "\n\n\n" + text[have.end():]
+                continue
+            text = text[:have.start()] + text[have.end():]
+        at = light.start() if light else len(text)
+        text = text[:at].rstrip() + "\n\n\n" + block.rstrip() + "\n\n\n" + text[at:]
+    if text != old: mine.write_text(text)
 
 def polybar():
     if not (CFG / "polybar/launch.sh").is_file(): return

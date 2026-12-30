@@ -89,16 +89,16 @@ polybar_urgent  = "#d27c84"
 # ── Darker Nord ───────────────────────────────────────────────────────────────
 [theme.darker-nord]
 normfgcolor     = "#C7CEDB"
-normbgcolor     = "#2E3440"
-normbordercolor = "#2E3440"
+normbgcolor     = "#272C36"
+normbordercolor = "#272C36"
 selfgcolor      = "#ECEFF4"
-selbgcolor      = "#3B4252"
+selbgcolor      = "#333A47"
 selbordercolor  = "#81A1C1"
 
-term_bg         = "#242933"
+term_bg         = "#1E222A"
 term_fg         = "#CDD4E0"
 term_cursor     = "#81A1C1"
-term_color0     = "#2E3440"
+term_color0     = "#272C36"
 term_color1     = "#BF616A"
 term_color2     = "#A3BE8C"
 term_color3     = "#EBCB8B"
@@ -119,10 +119,10 @@ ghostty_theme   = "Nord"
 rofi_theme      = "rofi-darker-nord"
 dark_mode       = true
 
-polybar_bg      = "#242933"
+polybar_bg      = "#1E222A"
 polybar_fg      = "#cdd4e0"
-polybar_bg_alt  = "#2e3440"
-polybar_fg_alt  = "#7b869c"
+polybar_bg_alt  = "#272c36"
+polybar_fg_alt  = "#747f94"
 polybar_accent  = "#88a8c6"
 polybar_urgent  = "#d27c84"
 
@@ -497,6 +497,47 @@ polybar_accent  = "#FFFFFF"
 polybar_urgent  = "#CC3333"
 
 
+# ── GitHub Dark ──
+[theme.github-dark]
+normfgcolor     = "#c9d1d9"
+normbgcolor     = "#21262d"
+normbordercolor = "#161b22"
+selfgcolor      = "#f0f6fc"
+selbgcolor      = "#21262d"
+selbordercolor  = "#58a6ff"
+
+term_bg         = "#0d1117"
+term_fg         = "#c9d1d9"
+term_cursor     = "#58a6ff"
+term_color0     = "#161b22"
+term_color1     = "#ff7b72"
+term_color2     = "#3fb950"
+term_color3     = "#d29922"
+term_color4     = "#58a6ff"
+term_color5     = "#bc8cff"
+term_color6     = "#39c5cf"
+term_color7     = "#c9d1d9"
+term_color8     = "#30363d"
+term_color9     = "#ff7b72"
+term_color10    = "#3fb950"
+term_color11    = "#d29922"
+term_color12    = "#58a6ff"
+term_color13    = "#bc8cff"
+term_color14    = "#56d4dd"
+term_color15    = "#f0f6fc"
+
+ghostty_theme   = "GitHub Dark"
+rofi_theme      = "rofi-github-dark"
+dark_mode       = true
+
+polybar_bg      = "#0d1117"
+polybar_fg      = "#c9d1d9"
+polybar_bg_alt  = "#161b22"
+polybar_fg_alt  = "#8b949e"
+polybar_accent  = "#58a6ff"
+polybar_urgent  = "#ff7b72"
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 # LIGHT THEMES
 # ══════════════════════════════════════════════════════════════════════════════
@@ -704,43 +745,3 @@ polybar_bg_alt  = "#D0D5E3"
 polybar_fg_alt  = "#5C669F"
 polybar_accent  = "#1560C7"
 polybar_urgent  = "#D80A46"
-
-# ── GitHub Dark ──
-[theme.github-dark]
-normfgcolor     = "#c9d1d9"
-normbgcolor     = "#21262d"
-normbordercolor = "#161b22"
-selfgcolor      = "#f0f6fc"
-selbgcolor      = "#21262d"
-selbordercolor  = "#58a6ff"
-
-term_bg         = "#0d1117"
-term_fg         = "#c9d1d9"
-term_cursor     = "#58a6ff"
-term_color0     = "#161b22"
-term_color1     = "#ff7b72"
-term_color2     = "#3fb950"
-term_color3     = "#d29922"
-term_color4     = "#58a6ff"
-term_color5     = "#bc8cff"
-term_color6     = "#39c5cf"
-term_color7     = "#c9d1d9"
-term_color8     = "#30363d"
-term_color9     = "#ff7b72"
-term_color10    = "#3fb950"
-term_color11    = "#d29922"
-term_color12    = "#58a6ff"
-term_color13    = "#bc8cff"
-term_color14    = "#56d4dd"
-term_color15    = "#f0f6fc"
-
-ghostty_theme   = "GitHub Dark"
-rofi_theme      = "rofi-github-dark"
-dark_mode       = true
-
-polybar_bg      = "#0d1117"
-polybar_fg      = "#c9d1d9"
-polybar_bg_alt  = "#161b22"
-polybar_fg_alt  = "#8b949e"
-polybar_accent  = "#58a6ff"
-polybar_urgent  = "#ff7b72"

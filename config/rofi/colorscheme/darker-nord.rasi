@@ -1,7 +1,7 @@
 /* darker-nord: generated from [theme.darker-nord] in themes.toml */
 * {
-    bg0: #242933;
-    bg1: #2E3440;
+    bg0: #1E222A;
+    bg1: #272C36;
     fg0: #CDD4E0;
     fg1: #9099A9;
     red: #BF616A;
