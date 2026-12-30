@@ -92,6 +92,7 @@ def add_theme():
     mine, new = CFG / "dwm-tudor/themes.toml", HOME / ".local/share/dwm-tudor/config/themes.toml"
     if not (mine.is_file() and new.is_file()): return
     old = text = mine.read_text()
+    if "[active]" not in text: return  # empty or damaged file: leave it alone
     shipped = new.read_text()
     for name in ("darker-nord", "github-dark"):
         # a section ends before the next section or comment header
@@ -111,7 +112,12 @@ def add_theme():
             text = text[:have.start()] + text[have.end():]
         at = light.start() if light else len(text)
         text = text[:at].rstrip() + "\n\n\n" + block.rstrip() + "\n\n\n" + text[at:]
-    if text != old: mine.write_text(text)
+    if text != old:
+        # replace in one step: dwm reloads on every write and must never see a half-written file
+        real = mine.resolve()
+        tmp = real.with_name(f".{real.name}.{os.getpid()}")
+        tmp.write_text(text)
+        os.replace(tmp, real)
 
 def polybar():
     if not (CFG / "polybar/launch.sh").is_file(): return
