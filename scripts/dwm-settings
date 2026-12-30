@@ -87,11 +87,14 @@ def apply_clock():
         f.write_text(re.sub(r'^(time(?:-alt)? = ).*$', lambda m: m[1] + f'"{load()["clock"]}"', f.read_text(), flags=re.M))
 
 def add_theme():
-    """An existing themes.toml is never overwritten by make install: append the new theme to it."""
+    """An existing themes.toml is never overwritten by make install: append the new themes to it."""
     mine, new = CFG / "dwm-tudor/themes.toml", HOME / ".local/share/dwm-tudor/config/themes.toml"
-    if mine.is_file() and new.is_file() and "[theme.github-dark]" not in mine.read_text():
-        m = re.search(r"^\[theme\.github-dark\].*?(?=^\[|\Z)", new.read_text(), re.M | re.S)
-        if m: mine.write_text(mine.read_text() + "\n" + m[0])
+    if not (mine.is_file() and new.is_file()): return
+    for name in ("github-dark", "darker-nord"):
+        if f"[theme.{name}]" in mine.read_text(): continue
+        # stop before the next section or its comment header
+        m = re.search(rf"^\[theme\.{name}\].*?(?=^\[|^#|\Z)", new.read_text(), re.M | re.S)
+        if m: mine.write_text(mine.read_text() + "\n" + m[0].rstrip() + "\n")
 
 def polybar():
     if not (CFG / "polybar/launch.sh").is_file(): return

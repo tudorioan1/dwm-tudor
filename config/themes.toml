@@ -11,7 +11,7 @@
 # 2. Save the file — DWM, terminal, rofi, and polybar all update instantly!
 #
 # Available themes:
-#   DARK:  nord · dracula · gruvbox · catppuccin · tokyonight · onedark
+#   DARK:  nord · darker-nord · dracula · gruvbox · catppuccin · tokyonight · onedark
 #          solarized · rosepine · everforest · monochrome
 #   LIGHT: catppuccin-latte · gruvbox-light · solarized-light · rosepine-dawn · tokyonight-day
 #
@@ -82,6 +82,47 @@ polybar_bg      = "#2e3440"
 polybar_fg      = "#d8dee9"
 polybar_bg_alt  = "#3b4252"
 polybar_fg_alt  = "#8894ab"
+polybar_accent  = "#88a8c6"
+polybar_urgent  = "#d27c84"
+
+
+# ── Darker Nord ───────────────────────────────────────────────────────────────
+[theme.darker-nord]
+normfgcolor     = "#C7CEDB"
+normbgcolor     = "#2E3440"
+normbordercolor = "#2E3440"
+selfgcolor      = "#ECEFF4"
+selbgcolor      = "#3B4252"
+selbordercolor  = "#81A1C1"
+
+term_bg         = "#242933"
+term_fg         = "#CDD4E0"
+term_cursor     = "#81A1C1"
+term_color0     = "#2E3440"
+term_color1     = "#BF616A"
+term_color2     = "#A3BE8C"
+term_color3     = "#EBCB8B"
+term_color4     = "#81A1C1"
+term_color5     = "#B48EAD"
+term_color6     = "#88C0D0"
+term_color7     = "#D8DEE9"
+term_color8     = "#4C566A"
+term_color9     = "#BF616A"
+term_color10    = "#A3BE8C"
+term_color11    = "#EBCB8B"
+term_color12    = "#81A1C1"
+term_color13    = "#B48EAD"
+term_color14    = "#8FBCBB"
+term_color15    = "#ECEFF4"
+
+ghostty_theme   = "Nord"
+rofi_theme      = "rofi-darker-nord"
+dark_mode       = true
+
+polybar_bg      = "#242933"
+polybar_fg      = "#cdd4e0"
+polybar_bg_alt  = "#2e3440"
+polybar_fg_alt  = "#7b869c"
 polybar_accent  = "#88a8c6"
 polybar_urgent  = "#d27c84"
 

@@ -232,7 +232,9 @@ You can change the theme in two ways:
 - **Control Center:** <kbd>SUPER</kbd> + <kbd>F1</kbd> → *Appearance* → *Select Theme*
 - **By hand:** edit `theme = "..."` in `~/.config/dwm-tudor/themes.toml` and follow the instructions written there.
 
-Changing the theme updates dwm, Polybar, rofi and the terminal. The default theme is **monochrome**. Available themes: `monochrome`, `nord`, `dracula`, `gruvbox`, `github-dark`, `catppuccin`, `tokyonight`, `onedark`, `solarized`, `rosepine`, `everforest`, and the light ones `catppuccin-latte`, `gruvbox-light`, `solarized-light`, `rosepine-dawn`, `tokyonight-day`.
+Changing the theme updates dwm, Polybar, rofi and the terminal. The default theme is **monochrome**. Available themes: `monochrome`, `nord`, `darker-nord`, `dracula`, `gruvbox`, `github-dark`, `catppuccin`, `tokyonight`, `onedark`, `solarized`, `rosepine`, `everforest`, and the light ones `catppuccin-latte`, `gruvbox-light`, `solarized-light`, `rosepine-dawn`, `tokyonight-day`.
+
+`darker-nord` keeps the Nord accent colors on a deeper background (`#242933` instead of `#2E3440`). On an existing install, run `sudo make install`: the theme is then added to your `themes.toml` without overwriting your changes, and it shows up in the Control Center.
 
 Every theme has its own rofi theme (`rofi-monochrome`, `rofi-nord`, `rofi-tokyonight`, ...): the same drop-down launcher, in the colors of the active theme. It is chosen by the `rofi_theme` key of each theme in `themes.toml`.
 

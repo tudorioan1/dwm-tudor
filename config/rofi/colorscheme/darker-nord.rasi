@@ -1,0 +1,21 @@
+/* darker-nord: generated from [theme.darker-nord] in themes.toml */
+* {
+    bg0: #242933;
+    bg1: #2E3440;
+    fg0: #CDD4E0;
+    fg1: #9099A9;
+    red: #BF616A;
+    red-trans: #BF616A15;
+    green: #A3BE8C;
+    green-trans: #A3BE8C15;
+    yellow: #EBCB8B;
+    yellow-trans: #EBCB8B15;
+    blue: #81A1C1;
+    blue-trans: #81A1C115;
+    purple: #B48EAD;
+    purple-trans: #B48EAD15;
+    aqua: #88C0D0;
+    aqua-trans: #88C0D015;
+    accent: #81A1C1;
+    accent-trans: #81A1C115;
+}
