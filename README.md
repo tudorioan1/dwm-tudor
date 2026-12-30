@@ -35,7 +35,7 @@ A minimalist and fast desktop experience built for keyboard-driven work. It incl
 - **Cursor Warp:** Configurable pointer warping, disabled by default.
 - **Noborder** — auto-remove borders when only one window is visible
 - **Multi-monitor** — Xinerama support with per-monitor Polybar bars
-- **Live theming** — 15 themes that restyle dwm, Polybar, rofi and the terminal at once
+- **Live theming** — 16 themes that restyle dwm, Polybar, rofi and the terminal at once
 - **Control Center** — compact GTK 3 settings panel (<kbd>SUPER</kbd> + <kbd>F1</kbd>) for themes, system health and quick actions
 - **Lock screen** — `dwm-lock` shows a random wallpaper from `~/Pictures/backgrounds` (scaled to the monitor's resolution) with a clock and a password box (your normal login password).
 - **Auto sleep** — the computer suspends after 15 minutes without input by default; change it (or turn it off) in the Control Center → *Sleep Timer*. Fullscreen windows never trigger it
@@ -163,7 +163,7 @@ There are three ways to start your own programs when you log in:
 
 If `~/.xprofile` seems to be ignored, reinstall so that `/usr/local/bin/dwm-session` is the current version (`sudo make install`), then log out and back in: `grep -c xprofile /usr/local/bin/dwm-session` should print a number above 0.
 
-**GTK theming:** the installer can set a GTK look for you (see above): **Materia-dark** theme, **Papirus-Dark** icons and the **Bibata-Modern-Ice** cursor. To change the GTK theme, icon theme, cursor theme and font manually, use **`nwg-look`** (installed by the installers) or **`lxappearance`** (install it from your distro's repositories). Launch either one from a terminal as a normal user, not as root. *Materia-dark* is the theme that works best with this setup.
+**GTK :** the installer can set a GTK look for you (see above): **Materia-dark** theme, **Papirus-Dark** icons and the **Bibata-Modern-Ice** cursor. To change the GTK theme, icon theme, cursor theme and font manually, use **`nwg-look`** (installed by the installers) or **`lxappearance`** (install it from your distro's repositories). Launch either one from a terminal as a normal user, not as root. *Materia-dark* is the theme that works best with this setup.
 
 > **Note:** a theme picked with `nwg-look` or `lxappearance` used to be lost at every restart, because `theme-apply.sh` reset the GTK theme to Adwaita each time. Current versions only manage the GTK theme *name* while it is unset or one of the stock Adwaita themes, and they always keep the dark/light preference in sync, so your choice now survives restarts and theme switches. If it still resets (for example with an older `theme-apply.sh`), lock the file: `sudo chattr +i ~/.config/gtk-3.0/settings.ini`. Undo it with `sudo chattr -i ~/.config/gtk-3.0/settings.ini` before changing the GTK theme again.
 
@@ -232,9 +232,9 @@ You can change the theme in two ways:
 - **Control Center:** <kbd>SUPER</kbd> + <kbd>F1</kbd> → *Appearance* → *Select Theme*
 - **By hand:** edit `theme = "..."` in `~/.config/dwm-tudor/themes.toml` and follow the instructions written there.
 
-Changing the theme updates dwm, Polybar, rofi and the terminal. The default theme is **monochrome**. Available themes: `monochrome`, `nord`, `dracula`, `gruvbox`, `catppuccin`, `tokyonight`, `onedark`, `solarized`, `rosepine`, `everforest`, and the light ones `catppuccin-latte`, `gruvbox-light`, `solarized-light`, `rosepine-dawn`, `tokyonight-day`.
+Changing the theme updates dwm, Polybar, rofi and the terminal. The default theme is **monochrome**. Available themes: `monochrome`, `nord`, `dracula`, `gruvbox`, `github-dark`, `catppuccin`, `tokyonight`, `onedark`, `solarized`, `rosepine`, `everforest`, and the light ones `catppuccin-latte`, `gruvbox-light`, `solarized-light`, `rosepine-dawn`, `tokyonight-day`.
 
-Every theme has its own rofi theme (`rofi-monochrome`, `rofi-nord`, `rofi-tokyonight`, ...): the same drop-down launcher, in the colors of the active theme. It is chosen by the `rofi_theme` key of each theme in `themes.toml`. The older `sidetab-*` layouts are still included; to use one, set `rofi_theme` to its name (for example `sidetab-nord`).
+Every theme has its own rofi theme (`rofi-monochrome`, `rofi-nord`, `rofi-tokyonight`, ...): the same drop-down launcher, in the colors of the active theme. It is chosen by the `rofi_theme` key of each theme in `themes.toml`.
 
 If you want to change the wallpaper, do it from clicking the little image icon on the top bar and if you want to add more wallpapers, put them in `~/Pictures/backgrounds`.
 
