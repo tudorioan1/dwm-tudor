@@ -705,12 +705,15 @@ class ControlCenter(Gtk.Window):
         cache = f"{HOME}/.cache/dwm-tudor/thumbs"; os.makedirs(cache, exist_ok=True); gen = self.gen = self.gen + 1
         for name in files:
             path = f"{self.wall_dir}/{name}"
-            ev = Gtk.EventBox(); ev.get_style_context().add_class("wall"); ev.set_size_request(142, -1)
+            ev = Gtk.EventBox(); ev.set_size_request(142, -1)
             vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            img = Gtk.Image(); img.set_size_request(134, 80)
-            vb.pack_start(img, False, False, 0); vb.pack_start(label(name, "dim", 0.5, True), False, False, 0)
+            img = Gtk.Image()   # no fixed size: the frame hugs the thumbnail
+            frame = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER); frame.get_style_context().add_class("wall")
+            frame.pack_start(img, False, False, 0); ev._frame = frame
+            slot = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); slot.set_size_request(-1, 88); slot.pack_start(frame, True, False, 0)
+            vb.pack_start(slot, False, False, 0); vb.pack_start(label(name, "dim", 0.5, True), False, False, 0)
             ev.add(vb); ev.connect("button-press-event", lambda w, e, p=path, x=ev: self.set_wallpaper(p, x)); ev._path = path
-            if path == self.wall_current: ev.get_style_context().add_class("on")
+            if path == self.wall_current: frame.get_style_context().add_class("on")
             self.wall_flow.add(ev)
         self.wall_flow.show_all()
         threading.Thread(target=self.load_thumbs, args=(files, cache, gen), daemon=True).start()
@@ -731,14 +734,14 @@ class ControlCenter(Gtk.Window):
     def put_thumb(self, gen, idx, pb):
         if gen != self.gen: return False
         child = self.wall_flow.get_child_at_index(idx)
-        if child: child.get_child().get_child().get_children()[0].set_from_pixbuf(pb)
+        if child: child.get_child()._frame.get_children()[0].set_from_pixbuf(pb)
         return False
 
     def set_wallpaper(self, path, ev):
         subprocess.Popen(["feh", "--bg-fill", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.wall_current = path
         for c in self.wall_flow.get_children():
-            w = c.get_child(); (w.get_style_context().add_class if getattr(w, "_path", "") == path else w.get_style_context().remove_class)("on")
+            w = c.get_child(); style = w._frame.get_style_context(); (style.add_class if w._path == path else style.remove_class)("on")
 
 def main():
     args = sys.argv[1:]; page = os.environ.get("DWM_CC_PAGE") or None; only = None
