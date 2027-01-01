@@ -67,16 +67,6 @@ openSUSE Tumbleweed :
 git clone https://github.com/tudorioan1/dwm-tudor && cd dwm-tudor && chmod +x ./install-opensuse.sh && ./install-opensuse.sh
 ```
 
-### openSUSE Tumbleweed
-
-The Tumbleweed installer (`install-opensuse.sh`) is careful with `zypper`:
-
-- Every installation is previewed first. If zypper would remove, downgrade or replace packages, it shows them and asks before continuing (the default is **no**).
-- A third-party OBS repository is added only if you agree, with a low priority.
-- The Nerd Fonts are downloaded from upstream, because they are not packaged for openSUSE.
-- If `nwg-look` is not available in your repositories, use `lxappearance` or build `nwg-look` from source.
-- Packages that could not be installed are listed at the end of the run.
-
 ### Bazzite image
 
 Using Bazzite? There is a ready-made image with dwm-tudor: **[tudorioan1/bazzite-dwm-tudor](https://github.com/tudorioan1/bazzite-dwm-tudor)**. Follow the instructions in that repository; do not run the installers above on Bazzite.
