@@ -638,7 +638,7 @@ act() {
     local position tmp
     case "$1" in
         # wait for the Control Center to close, otherwise rofi shuts right away
-        apps)       setsid sh -c 'sleep 1; exec rofi -show drun' >/dev/null 2>&1 & ;;
+        apps)       setsid sh -c 'sleep 0.3; exec rofi -show drun' >/dev/null 2>&1 & ;;
         windows)    setsid rofi -show window & ;;
         bar:*)
             f="$CFG/dwm-tudor/bar-hidden"; t="${1#bar:}"
