@@ -1,4 +1,3 @@
-
 <div align="center">
   <img src="./dwm.png" alt="dwm-logo" width="185" height="230"/>
   
@@ -8,7 +7,8 @@
   
 ![DWM Version](https://img.shields.io/badge/DWM_Tudor-v1.08-005577?style=for-the-badge&logo=c&logoColor=white)
 [![Last Commit](https://img.shields.io/github/last-commit/tudorioan1/dwm-tudor?style=for-the-badge&logo=github)](https://github.com/tudorioan1/dwm-tudor/commits)
-![Made for Debian Arch Fedora](https://img.shields.io/badge/Made%20for-Debian%20%7C%20Arch%20%7C%20Fedora-1793D1?style=for-the-badge&logo=linux&logoColor=white)
+![Made for Debian, Arch, Fedora and openSUSE Tumbleweed](https://img.shields.io/badge/Made%20for-Debian%20%7C%20Arch%20%7C%20Fedora%20%7C%20Tumbleweed-1793D1?style=for-the-badge&logo=linux&logoColor=white)
+[![Bazzite image](https://img.shields.io/badge/Bazzite-image-7B4FCF?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/tudorioan1/bazzite-dwm-tudor)
 
 </div>
 
@@ -17,7 +17,7 @@
 
 
 
-A minimalist and fast desktop experience built for keyboard-driven work. It includes numerous patches and customizations for a productive workflow on **Arch Linux, Fedora and Debian/Ubuntu** with X11 (Wayland is not supported).
+A minimalist and fast desktop experience built for keyboard-driven work. It includes numerous patches and customizations for a productive workflow on **Arch Linux, Fedora, Debian/Ubuntu and openSUSE Tumbleweed** with X11 (Wayland is not supported). There is also a [Bazzite image](#bazzite-image).
 
 
 
@@ -67,6 +67,20 @@ openSUSE Tumbleweed :
 git clone https://github.com/tudorioan1/dwm-tudor && cd dwm-tudor && chmod +x ./install-opensuse.sh && ./install-opensuse.sh
 ```
 
+### openSUSE Tumbleweed
+
+The Tumbleweed installer (`install-opensuse.sh`) is careful with `zypper`:
+
+- Every installation is previewed first. If zypper would remove, downgrade or replace packages, it shows them and asks before continuing (the default is **no**).
+- A third-party OBS repository is added only if you agree, with a low priority.
+- The Nerd Fonts are downloaded from upstream, because they are not packaged for openSUSE.
+- If `nwg-look` is not available in your repositories, use `lxappearance` or build `nwg-look` from source.
+- Packages that could not be installed are listed at the end of the run.
+
+### Bazzite image
+
+Using Bazzite? There is a ready-made image with dwm-tudor: **[tudorioan1/bazzite-dwm-tudor](https://github.com/tudorioan1/bazzite-dwm-tudor)**. Follow the instructions in that repository; do not run the installers above on Bazzite.
+
 
 ## Screenshots
 <table>
@@ -94,7 +108,7 @@ git clone https://github.com/tudorioan1/dwm-tudor && cd dwm-tudor && chmod +x ./
 
 ### What the installers add
 
-- **Fonts:** JetBrainsMono Nerd Font and MesloLGS Nerd Font Mono (packages `ttf-jetbrains-mono-nerd` and `ttf-meslo-nerd` on Arch, upstream Nerd Fonts download on Fedora/Debian).
+- **Fonts:** JetBrainsMono Nerd Font and MesloLGS Nerd Font Mono (packages `ttf-jetbrains-mono-nerd` and `ttf-meslo-nerd` on Arch, upstream Nerd Fonts download on Fedora/Debian/Tumbleweed).
 - **Icons:** the **Papirus** icon theme (`papirus-icon-theme`), already used by rofi and dunst.
 - `dwm-session` is installed by `make install`; no manual copy step is needed.
 
@@ -234,7 +248,7 @@ You can change the theme in two ways:
 
 Changing the theme updates dwm, Polybar, rofi and the terminal. The default theme is **monochrome**. Available themes: `monochrome`, `nord`, `darker-nord`, `dracula`, `gruvbox`, `github-dark`, `catppuccin`, `tokyonight`, `onedark`, `solarized`, `rosepine`, `everforest`, and the light ones `catppuccin-latte`, `gruvbox-light`, `solarized-light`, `rosepine-dawn`, `tokyonight-day`.
 
-`darker-nord` keeps the Nord accent colors on a deeper background (`#242933` instead of `#2E3440`). On an existing install, run `sudo make install`: the theme is then added to your `themes.toml` without overwriting your changes, and it shows up in the Control Center.
+`darker-nord` keeps the Nord accent colors on a deeper background (`#1E222A` instead of `#2E3440`). On an existing install, run `sudo make install`: the theme is then added to your `themes.toml` without overwriting your changes, and it shows up in the Control Center.
 
 Every theme has its own rofi theme (`rofi-monochrome`, `rofi-nord`, `rofi-tokyonight`, ...): the same drop-down launcher, in the colors of the active theme. It is chosen by the `rofi_theme` key of each theme in `themes.toml`.
 
