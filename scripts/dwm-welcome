@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Welcome window, shown once at the first dwm-tudor login (`dwm-welcome --first-run`)."""
+import os, re, sys
+from pathlib import Path
+
+HOME = Path.home()
+CFG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+MARK = CFG / "dwm-tudor/welcome-shown"
+
+if "--first-run" in sys.argv and MARK.exists():
+    sys.exit(0)
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib, Gtk
+
+
+def keybinds():
+    names = {"slash": "/", "space": "Space", "Return": "Enter"}
+    for path in (CFG / "dwm-tudor/hotkeys.toml", HOME / ".local/share/dwm-tudor/config/hotkeys.toml"):
+        if not path.is_file():
+            continue
+        for line in path.read_text(errors="replace").splitlines():
+            if not line.lstrip().startswith("{"):
+                continue
+            f = dict(re.findall(r'(\w+)\s*=\s*"([^"]*)"', line))
+            key = f.get("key", "")
+            if not key or not f.get("desc") or key.startswith("XF86"):
+                continue
+            key = names.get(key, key.upper() if len(key) == 1 else key)
+            yield " + ".join(f.get("mod", "").split() + [key]), f["desc"]
+        return
+
+
+def colors():
+    c = {"bg": "#2e3440", "fg": "#d8dee9", "blue": "#81a1c1"}
+    try:
+        text = (CFG / "polybar/themes/minimal/colors.ini").read_text()
+        c.update(re.findall(r"^(bg|fg|blue)\s*=\s*(#[0-9a-fA-F]{6})", text, re.M))
+    except OSError:
+        pass
+    return c
+
+
+def label(text, style):
+    w = Gtk.Label(label=text, xalign=0)
+    w.get_style_context().add_class(style)
+    return w
+
+
+c = colors()
+css = Gtk.CssProvider()
+css.load_from_data(f"""
+window, viewport, scrolledwindow {{ background: {c['bg']}; color: {c['fg']}; }}
+.title {{ font-size: 22px; font-weight: bold; }}
+.head {{ font-size: 15px; font-weight: bold; color: {c['blue']}; }}
+.key {{ font-family: monospace; color: {c['blue']}; }}
+button {{ background: {c['blue']}; color: {c['bg']}; border: none; box-shadow: none; text-shadow: none; padding: 6px 24px; }}
+""".encode())
+Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+win = Gtk.Window(title="Welcome to dwm-tudor")
+win.set_type_hint(Gdk.WindowTypeHint.DIALOG)   # dwm floats dialogs
+win.set_default_size(520, 560)
+win.set_position(Gtk.WindowPosition.CENTER)
+box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=24)
+box.pack_start(label("Welcome to dwm-tudor!", "title"), False, False, 0)
+box.pack_start(label("Keybinds", "head"), False, False, 0)
+grid = Gtk.Grid(column_spacing=24, row_spacing=6)
+for row, (combo, desc) in enumerate(keybinds()):
+    grid.attach(label(combo, "key"), 0, row, 1, 1)
+    grid.attach(label(desc, "desc"), 1, row, 1, 1)
+scroll = Gtk.ScrolledWindow()
+scroll.add(grid)
+box.pack_start(scroll, True, True, 0)
+close = Gtk.Button(label="Close", halign=Gtk.Align.END)
+close.connect("clicked", lambda *_: win.destroy())
+box.pack_start(close, False, False, 0)
+win.add(box)
+win.connect("destroy", Gtk.main_quit)
+win.connect("key-press-event", lambda _w, e: win.destroy() if e.keyval == Gdk.KEY_Escape else None)
+win.show_all()
+close.grab_focus()
+MARK.parent.mkdir(parents=True, exist_ok=True)
+MARK.touch()
+Gtk.main()

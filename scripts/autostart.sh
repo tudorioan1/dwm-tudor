@@ -94,6 +94,9 @@ done
 
 # Launch Polybar as part of this supervised DWM session.
 "$HOME/.config/polybar/launch.sh" 2>/dev/null &
+
+# Welcome window, only at the first login.
+command -v dwm-welcome >/dev/null 2>&1 && dwm-welcome --first-run >/dev/null 2>&1 &
 sleep 2
 env -u QT_QPA_PLATFORMTHEME /usr/bin/flameshot &
 dex -a 2>/dev/null
