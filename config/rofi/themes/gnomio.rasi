@@ -9,7 +9,7 @@ window {
   width: 600px;
   border: 2px;
   border-color: @accent;
-  border-radius: 14px;
+  border-radius: 0;
 }
 
 mainbox {
@@ -30,7 +30,7 @@ inputbar {
   background-color: @accent-trans;
   border: 2px;
   border-color: @accent;
-  border-radius: 10px;
+  border-radius: 0;
 }
 
 entry {
@@ -49,7 +49,7 @@ listview {
 }
 
 element {
-  border-radius: 10px;
+  border-radius: 0;
   padding: 10px 12px;
 }
 

@@ -471,10 +471,10 @@ page() {
             row windows "Window Overview" "Switch between open windows"
             if picom_disabled; then
                 row picom "Restart Picom" "Currently disabled; enable it below first"
-                row compositor "Turn on rounding and animations (Picom)" "Picom is off; enable it now and at next login"
+                row compositor "Turn on shadows and animations (Picom)" "Picom is off; enable it now and at next login"
             else
                 row picom "Restart Picom"
-                row compositor "Turn off rounding and animations (Picom)" "Disable Picom now and on future logins" on
+                row compositor "Turn off shadows and animations (Picom)" "Disable Picom now and on future logins" on
             fi
             row dunst "Restart Dunst"
             row polybar "Restart Polybar"
@@ -613,7 +613,7 @@ toggle_picom_effects() {
             notify "Could not enable Picom" "The disabled preference was kept."
             return 1
         fi
-        notify "Rounding and animations enabled" "Picom is running and will start automatically next login."
+        notify "Shadows and animations enabled" "Picom is running and will start automatically next login."
     else
         # The marker is checked by autostart.sh and resume-hook.sh, so Picom
         # stays off now, after resume, and on every future DWM login.
@@ -630,7 +630,7 @@ toggle_picom_effects() {
                 pkill -KILL -g "$DWM_AUTOSTART_PGID" -x picom 2>/dev/null || true
             fi
         fi
-        notify "Rounding and animations disabled" "Picom was stopped and removed from DWM autostart."
+        notify "Shadows and animations disabled" "Picom was stopped and removed from DWM autostart."
     fi
 }
 

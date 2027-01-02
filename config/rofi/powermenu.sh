@@ -279,7 +279,7 @@ window {
     padding: 0;
     border: 2px;
     border-color: @accent;
-    border-radius: 14px;
+    border-radius: 0;
 }
 mainbox {
     margin: 0;
@@ -316,11 +316,11 @@ listview {
 }
 element {
     padding: 7px 10px;
-    border-radius: 8px;
+    border-radius: 0;
 }
 element selected {
     background-color: @accent-trans;
-    border-radius: 8px;
+    border-radius: 0;
 }
 element-icon {
     size: 18px;

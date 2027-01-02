@@ -12,7 +12,7 @@
     padding = 15
     horizontal_padding = 15
     text_icon_padding = 0
-    corner_radius = 10
+    corner_radius = 0
     corners = all
     notification_limit = 20
     indicate_hidden = yes

@@ -37,13 +37,13 @@ class Popup(Gtk.Window):
         c = colors(); self.set_decorated(False); self.set_resizable(False); self.set_skip_taskbar_hint(True)
         p = Gtk.CssProvider(); p.load_from_data(f"""
 * {{ font-family: "{FONT}", "Inter", sans-serif; font-size: 14px; color: {c['fg']}; }}
-window {{ background: {c['bg']}; border: 1px solid {c['bg-alt']}; border-radius: 10px; }}
+window {{ background: {c['bg']}; border: 1px solid {c['bg-alt']}; border-radius: 0; }}
 calendar {{ background: transparent; border: none; padding: 10px 12px 12px 12px; }}
 calendar.header {{ color: {c['fg']}; border: none; }}
 calendar.button {{ background: transparent; border: none; box-shadow: none; color: {c['fg-alt']}; }}
 calendar.button:hover {{ color: {c['blue']}; }}
 calendar:indeterminate {{ color: {c['fg-alt']}; }}
-calendar:selected {{ background: {c['blue']}; color: {c['bg']}; border-radius: 6px; }}
+calendar:selected {{ background: {c['blue']}; color: {c['bg']}; border-radius: 0; }}
 """.encode())
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         cal = Gtk.Calendar(); cal.set_property("show-week-numbers", False); self.add(cal)

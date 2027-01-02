@@ -2,7 +2,7 @@
 
 /* appearance */
 static const unsigned int refresh_rate    = 180;
-static const unsigned int enable_noborder = 1;
+static const unsigned int enable_noborder = 0;
 /* Cursor warp disabled by default; change the value below to 1 if you want to activate it */
 static const int cursorwarp               = 0;
 static const unsigned int snap            = 26;

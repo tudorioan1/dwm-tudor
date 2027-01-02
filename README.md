@@ -33,7 +33,7 @@ A minimalist and fast desktop experience built for keyboard-driven work. It incl
 - **Fullscreen** — actual and fake fullscreen toggle (3-state)
 - **Window icons** — title bar icons via `_NET_WM_ICON`
 - **Cursor Warp:** Configurable pointer warping, disabled by default.
-- **Noborder** — auto-remove borders when only one window is visible
+- **Square windows with a thin border** — 1px outline in the theme colors, also when a window is alone on its tag; set `border` under `[appearance]` in `themes.toml` to change the width
 - **Multi-monitor** — Xinerama support with per-monitor Polybar bars
 - **Live theming** — 17 themes that restyle dwm, Polybar, rofi and the terminal at once
 - **Control Center** — compact GTK 3 settings panel (<kbd>SUPER</kbd> + <kbd>F1</kbd>) for themes, system health and quick actions

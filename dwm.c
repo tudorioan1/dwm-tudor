@@ -1592,7 +1592,7 @@ manage(Window w, XWindowAttributes *wa)
 	c->y = MAX(c->y, c->mon->wy);
 	c->bw = dyn_borderpx;
 
-	/* Borderless from the start: floating windows whose geometry does not change
+	/* Set the border from the start: floating windows whose geometry does not change
 	 * are never passed through resizeclient(), which would otherwise leave them
 	 * with the X border set here. */
 	wc.border_width = (noborder(c) && enable_noborder) ? 0 : c->bw;
@@ -1863,8 +1863,8 @@ int
 noborder(Client *c)
 {
 	/* Real fullscreen already has bw = 0 (see setfullscreen), keep it that way.
-	 * Everything else (tiled AND floating) is borderless so picom's rounded
-	 * corners clip the window content itself, not just an outline. */
+	 * Only used when enable_noborder is set; by default every window keeps its
+	 * border, whether it is alone on a tag or not. */
 	if (c->fakefullscreen != 1 && c->isfullscreen)
 		return 0;
 
@@ -3209,7 +3209,9 @@ load_themes_toml(const char *user_path, const char *default_path)
 	}
 
 	/* Update borderpx if specified */
-	const TomlValue *vbpx = toml_get(&doc, "appearance", "borderpx");
+	const TomlValue *vbpx = toml_get(&doc, "appearance", "border");
+	if (!vbpx)
+		vbpx = toml_get(&doc, "appearance", "borderpx"); /* older name */
 	if (vbpx && vbpx->type == TOML_INT && vbpx->i >= 0) {
 		unsigned int newbpx = (unsigned int)vbpx->i;
 		if (newbpx != dyn_borderpx) {
@@ -3227,6 +3229,10 @@ load_themes_toml(const char *user_path, const char *default_path)
 	}
 
 	if (mons) {
+		/* open windows take the new theme's border colours right away */
+		for (Monitor *m = mons; m; m = m->next)
+			for (Client *c = m->clients; c; c = c->next)
+				XSetWindowBorder(dpy, c->win, scheme[c == selmon->sel ? SchemeSel : SchemeNorm][ColBorder].pixel);
 		drawbars();
 		arrange(mons);
 	}
@@ -3419,7 +3425,7 @@ setup(void)
 	Atom utf8string;
 	/* clean up any zombies immediately */
 	sigchld(0);
-	dyn_borderpx = 3; /* default value; overridden by themes.toml on load */
+	dyn_borderpx = 1; /* default value; overridden by themes.toml on load */
 
 	/* the one line of bloat that would have saved a lot of time for a lot of people */
 	putenv("_JAVA_AWT_WM_NONREPARENTING=1");
