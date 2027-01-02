@@ -84,7 +84,7 @@ entry:focus {{ border-color: {c['blue']}; }}
 .navrow {{ border-radius: 8px; }}  .navinner {{ padding: 8px 14px; }}  .navrow:hover, .navrow.active {{ background: {c['bg-alt']}; }}
 .navrow.active .navtitle {{ color: {c['blue']}; }}
 .item {{ border: 1px solid {c['bg-alt']}; border-radius: 8px; padding: 14px 18px; }}
-eventbox.click:hover .item {{ background: {c['bg-alt']}; border-color: {c['blue']}; }}  .item.on {{ border-color: {c['blue']}; }}
+.click:hover .item {{ background: {c['bg-alt']}; border-color: {c['blue']}; }}  .item.on {{ border-color: {c['blue']}; }}
 .section {{ color: {c['blue']}; font-size: 12px; letter-spacing: 1.5px; padding: 20px 4px 2px 4px; }}
 button {{ background: {c['bg-alt']}; border: none; border-radius: 8px; padding: 6px 14px; box-shadow: none; text-shadow: none; }}
 button:hover {{ background: {c['fg-alt']}; }}
@@ -104,13 +104,14 @@ button:hover {{ background: {c['fg-alt']}; }}
 button.flat-close {{ background: transparent; border: none; border-radius: 6px; font-size: 16px; padding: 0; min-width: 29px; min-height: 29px; color: {c['fg-alt']}; box-shadow: none; }}
 button.flat-close:hover {{ background: {c['bg-alt']}; color: {c['fg']}; }}
 .chip {{ background: {c['bg']}; border: 1px solid {c['fg-alt']}; border-radius: 8px; padding: 8px 14px; }}
+.chip:hover {{ border-color: {c['blue']}; background: {c['bg-alt']}; }}
 .chip.on {{ background: {c['blue']}; border-color: {c['blue']}; color: {c['bg']}; }}  .chip.on label {{ color: {c['bg']}; }}
 .card {{ border: 1px solid {c['bg-alt']}; border-radius: 8px; padding: 12px; }}
 .stat {{ font-size: 22px; }}  .pill {{ border: 1px solid {c['blue']}; border-radius: 17px; padding: 6px 12px; font-size: 11px; letter-spacing: 1px; }}
 .pill.bad {{ border-color: {c['red']}; }}
 scrolledwindow {{ background: transparent; }}  scrollbar slider {{ background: {c['fg-alt']}; border-radius: 3px; min-width: 6px; }}
 scrollbar, scrollbar trough {{ background: transparent; border: none; }}
-.wall {{ border: 2px solid transparent; border-radius: 6px; padding: 2px; }}  .wall.on {{ border-color: {c['blue']}; }}  eventbox:hover .wall {{ border-color: {c['fg-alt']}; }}  eventbox:hover .wall.on {{ border-color: {c['blue']}; }}
+.wall {{ border: 2px solid transparent; border-radius: 6px; padding: 2px; }}  .wall.on {{ border-color: {c['blue']}; }}  .wallcard:hover .wall {{ border-color: {c['fg-alt']}; }}  .wallcard:hover .wall.on {{ border-color: {c['blue']}; }}
 button.primary {{ background: {c['blue']}; }}  button.primary label {{ color: {c['bg']}; }}  button.primary:hover {{ background: {c['fg']}; }}
 button:disabled {{ opacity: 0.45; }}
 progressbar trough {{ background: {c['bg-alt']}; min-height: 6px; border-radius: 3px; border: none; }}
@@ -718,7 +719,7 @@ class ControlCenter(Gtk.Window):
         cache = f"{HOME}/.cache/dwm-tudor/thumbs"; os.makedirs(cache, exist_ok=True); gen = self.gen = self.gen + 1
         for name in files:
             path = f"{self.wall_dir}/{name}"
-            ev = Gtk.EventBox(); ev.set_size_request(142, -1); hoverable(ev)
+            ev = Gtk.EventBox(); ev.set_size_request(142, -1); hoverable(ev); ev.get_style_context().add_class("wallcard")
             vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             img = Gtk.Image()   # no fixed size: the frame hugs the thumbnail
             frame = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER); frame.get_style_context().add_class("wall")
