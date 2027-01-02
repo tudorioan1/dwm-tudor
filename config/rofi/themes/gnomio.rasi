@@ -70,3 +70,16 @@ element-text {
 element-text selected {
   text-color: @fg0;
 }
+
+/* error popup (for example a command that does not exist); rofi draws it black on white unless styled */
+error-message {
+  background-color: @bg0;
+  border: 2px;
+  border-color: @red;
+  padding: 20px;
+}
+
+textbox {
+  background-color: transparent;
+  text-color: @fg0;
+}
